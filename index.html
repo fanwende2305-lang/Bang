@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Bảo Trì Thiết Bị</title>
+  <style>
+    :root {
+      --primary: #1e6b3a;
+      --primary-dark: #15502b;
+      --bg: #f3f5f7;
+      --surface: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --danger: #cf222e;
+      --danger-bg: #ffebe9;
+      --warning: #9a6700;
+      --warning-bg: #fff8c5;
+      --success: #1a7f37;
+      --success-bg: #dafbe1;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 22px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, .btn-label {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, .btn-label:hover {
+      background: #f0f2f4;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #f0c0c4;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-bg);
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+    }
+
+    .card-value {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      background: var(--surface);
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .toolbar input, .toolbar select {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .toolbar input:focus, .toolbar select:focus {
+      border-color: var(--primary);
+    }
+
+    .toolbar input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 65vh;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 1050px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #e8eef3;
+      color: #1f2328;
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    tbody td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background: #f6f8fa;
+    }
+
+    tbody td[contenteditable="true"]:focus {
+      outline: 2px solid var(--primary);
+      background: #f0fff4;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-warn { background: var(--warning-bg); color: var(--warning); }
+    .badge-late { background: var(--danger-bg); color: var(--danger); }
+
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📊 Quản Lý Bảo Trì Thiết Bị</h1>
+      <div class="actions">
+        <button class="btn-primary" onclick="addRow()">+ Thêm dòng</button>
+        <button onclick="exportCSV()">⬇ Xuất Excel (CSV)</button>
+        <label class="btn-label">
+          ⬆ Nhập CSV
+          <input type="file" id="csvFile" accept=".csv" onchange="importCSV(event)" />
+        </label>
+        <button class="btn-danger" onclick="resetData()">↺ Khôi phục mẫu</button>
+      </div>
+    </div>
+
+    <div class="dashboard">
+      <div class="card">
+        <div class="card-title">Tổng thiết bị</div>
+        <div class="card-value" id="stat-total">0</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Sắp đến hạn (≤ 7 ngày)</div>
+        <div class="card-value" style="color: var(--warning);" id="stat-soon">0</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Quá hạn bảo trì</div>
+        <div class="card-value" style="color: var(--danger);" id="stat-late">0</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tổng chi phí (VNĐ)</div>
+        <div class="card-value" style="color: var(--primary);" id="stat-cost">0 ₫</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="Tìm theo mã, tên thiết bị, người phụ trách, ghi chú..." oninput="renderTable()" />
+      <select id="statusFilter" onchange="renderTable()">
+        <option value="all">Tất cả trạng thái</option>
+        <option value="ok">Bình thường</option>
+        <option value="soon">Sắp đến hạn</option>
+        <option value="late">Quá hạn</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="text-center" style="width: 45px;">STT</th>
+            <th>Mã TB</th>
+            <th>Tên thiết bị</th>
+            <th>Khu vực / Bộ phận</th>
+            <th>Ngày bảo trì gần nhất</th>
+            <th>Chu kỳ (ngày)</th>
+            <th>Hạn bảo trì tiếp theo</th>
+            <th>Trạng thái</th>
+            <th class="text-right">Chi phí (VNĐ)</th>
+            <th>Người phụ trách</th>
+            <th>Ghi chú</th>
+            <th class="text-center" style="width: 70px;">Xóa</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="hint">💡 Mẹo: Nhấp trực tiếp vào ô bất kỳ (trừ Hạn tiếp theo & Trạng thái) để sửa nhanh như trên Excel. Dữ liệu tự động lưu vào trình duyệt.</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "maintenance_excel_data_v1";
+
+    const defaultData = [
+      { id: "TB-001", name: "Máy nén khí trục vít", area: "Xưởng A", lastDate: "2026-11-01", cycle: 30, cost: 1500000, owner: "Nguyễn Văn An", note: "Thay dầu lọc gió" },
+      { id: "TB-002", name: "Băng tải đóng gói #2", area: "Dây chuyền 2", lastDate: "2026-11-15", cycle: 30, cost: 850000, owner: "Trần Minh Tâm", note: "Kiểm tra motor & dây curoa" },
+      { id: "TB-003", name: "Tủ điện tổng MSB", area: "Phòng kỹ thuật", lastDate: "2026-09-10", cycle: 90, cost: 2200000, owner: "Lê Hoàng Nam", note: "Siết lại đầu cos, đo nhiệt" },
+      { id: "TB-004", name: "Điều hòa trung tâm Chiller", area: "Tầng 3", lastDate: "2026-10-01", cycle: 60, cost: 3400000, owner: "Phạm Quốc Bảo", note: "Vệ sinh dàn ngưng" }
+    ];
+
+    let rows = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultData);
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+    }
+
+    function addDays(dateStr, days) {
+      if (!dateStr) return "";
+      const d = new Date(dateStr + "T00:00:00");
+      if (isNaN(d.getTime())) return "";
+      d.setDate(d.getDate() + (parseInt(days, 10) || 0));
+      return d.toISOString().split("T")[0];
+    }
+
+    function getStatus(nextDateStr) {
+      if (!nextDateStr) return { key: "ok", label: "Chưa rõ", cls: "badge-ok" };
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const next = new Date(nextDateStr + "T00:00:00");
+      const diffDays = Math.ceil((next - today) / (1000 * 60 * 60 * 24));
+      if (diffDays < 0) return { key: "late", label: `Quá hạn ${Math.abs(diffDays)} ngày`, cls: "badge-late" };
+      if (diffDays <= 7) return { key: "soon", label: diffDays === 0 ? "Đến hạn hôm nay" : `Còn ${diffDays} ngày`, cls: "badge-warn" };
+      return { key: "ok", label: `Còn ${diffDays} ngày`, cls: "badge-ok" };
+    }
+
+    function formatVND(num) {
+      return (Number(num) || 0).toLocaleString("vi-VN") + " ₫";
+    }
+
+    function updateField(index, field, value) {
+      if (field === "cycle" || field === "cost") {
+        rows[index][field] = Number(String(value).replace(/[^0-9.-]/g, "")) || 0;
+      } else {
+        rows[index][field] = value.trim();
+      }
+      saveData();
+      renderTable();
+    }
+
+    function addRow() {
+      const today = new Date().toISOString().split("T")[0];
+      rows.push({
+        id: `TB-${String(rows.length + 1).padStart(3, "0")}`,
+        name: "Thiết bị mới",
+        area: "Xưởng A",
+        lastDate: today,
+        cycle: 30,
+        cost: 0,
+        owner: "Chưa phân công",
+        note: ""
+      });
+      saveData();
+      renderTable();
+    }
+
+    function deleteRow(index) {
+      if (confirm("Bạn có chắc muốn xóa dòng này?")) {
+        rows.splice(index, 1);
+        saveData();
+        renderTable();
+      }
+    }
+
+    function resetData() {
+      if (confirm("Khôi phục lại dữ liệu mẫu ban đầu?")) {
+        rows = structuredClone(defaultData);
+        saveData();
+        renderTable();
+      }
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const filter = document.getElementById("statusFilter").value;
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = "";
+
+      let total = 0, soon = 0, late = 0, totalCost = 0;
+
+      rows.forEach((r, idx) => {
+        const nextDate = addDays(r.lastDate, r.cycle);
+        const st = getStatus(nextDate);
+
+        total++;
+        if (st.key === "soon") soon++;
+        if (st.key === "late") late++;
+        totalCost += Number(r.cost) || 0;
+
+        const matchText = [r.id, r.name, r.area, r.owner, r.note].join(" ").toLowerCase().includes(q);
+        const matchStatus = filter === "all" || st.key === filter;
+        if (!matchText || !matchStatus) return;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="text-center">${idx + 1}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'id', this.innerText)">${r.id}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'name', this.innerText)">${r.name}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'area', this.innerText)">${r.area}</td>
+          <td><input type="date" value="${r.lastDate}" onchange="updateField(${idx}, 'lastDate', this.value)" style="border:none;background:transparent;font:inherit;" /></td>
+          <td class="text-center" contenteditable="true" onblur="updateField(${idx}, 'cycle', this.innerText)">${r.cycle}</td>
+          <td>${nextDate || "-"}</td>
+          <td><span class="badge ${st.cls}">${st.label}</span></td>
+          <td class="text-right" contenteditable="true" onblur="updateField(${idx}, 'cost', this.innerText)">${(Number(r.cost) || 0).toLocaleString("vi-VN")}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'owner', this.innerText)">${r.owner}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'note', this.innerText)">${r.note}</td>
+          <td class="text-center"><button class="btn-danger" style="padding:4px 8px;" onclick="deleteRow(${idx})">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("stat-total").innerText = total;
+      document.getElementById("stat-soon").innerText = soon;
+      document.getElementById("stat-late").innerText = late;
+      document.getElementById("stat-cost").innerText = formatVND(totalCost);
+    }
+
+    function exportCSV() {
+      const headers = ["Mã TB", "Tên thiết bị", "Khu vực", "Ngày bảo trì gần nhất", "Chu kỳ (ngày)", "Hạn tiếp theo", "Chi phí (VNĐ)", "Người phụ trách", "Ghi chú"];
+      const csvRows = [headers.join(",")];
+      rows.forEach(r => {
+        const nextDate = addDays(r.lastDate, r.cycle);
+        const vals = [r.id, r.name, r.area, r.lastDate, r.cycle, nextDate, r.cost, r.owner, r.note].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
+        csvRows.push(vals.join(","));
+      });
+      const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "quan_ly_bao_tri.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length <= 1) return;
+        const imported = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || lines[i].split(",");
+          const clean = cols.map(c => c.replace(/^"|"$/g, "").replace(/""/g, '"').trim());
+          if (clean.length >= 2) {
+            imported.push({
+              id: clean[0] || `TB-${i}`,
+              name: clean[1] || "",
+              area: clean[2] || "",
+              lastDate: clean[3] || "",
+              cycle: Number(clean[4]) || 30,
+              cost: Number(clean[6]) || 0,
+              owner: clean[7] || "",
+              note: clean[8] || ""
+            });
+          }
+        }
+        if (imported.length) {
+          rows = imported;
+          saveData();
+          renderTable();
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+      event.target.value = "";
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>
