@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản Lý Bảo Trì Thiết Bị (Realtime)</title>
+  <title>Quản Lý Bảo Trì Thiết Bị (Supabase Realtime)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --header-bg: #1e293b;
@@ -298,7 +299,7 @@
     .form-group { display: flex; flex-direction: column; gap: 4px; }
     .form-group.full { grid-column: 1 / -1; }
     .form-group label { font-size: 12px; font-weight: 600; color: var(--muted); }
-    .form-group input, .form-group textarea {
+    .form-group input {
       padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -314,13 +315,18 @@
     .hidden { display: none !important; }
     input[type="file"] { display: none; }
     .notice-box {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      color: #92400e;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
       padding: 12px 16px;
       border-radius: 8px;
       font-size: 13px;
       margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
   </style>
 </head>
@@ -335,13 +341,13 @@
         <span class="sync-dot"></span>
         <span id="syncText">Chế độ máy cục bộ</span>
       </div>
-      <button class="btn-ghost" onclick="openCloudModal()" data-i18n="syncConfigBtn">☁️ Cấu hình đồng bộ</button>
+      <button class="btn-ghost" onclick="openSupaModal()" data-i18n="supaConfigBtn">⚡ Cấu hình Supabase</button>
       <select id="langSelect" class="lang-select" onchange="changeLang(this.value)">
         <option value="vi">🇻🇳 Tiếng Việt</option>
         <option value="en">🇬🇧 English</option>
         <option value="zh">🇨🇳 中文</option>
       </select>
-      <span id="actorBadge">👤 <span id="actorNameDisplay">Admin</span></span>
+      <span id="actorBadge">👤 <span id="actorNameDisplay">Thành viên</span></span>
       <button class="btn-ghost" onclick="resetDemo()" data-i18n="resetBtn">Khôi phục mẫu</button>
     </div>
   </header>
@@ -349,11 +355,13 @@
   <nav class="nav-tabs" id="navTabs"></nav>
 
   <main class="main">
-    <div id="localBanner" class="notice-box" data-i18n="localNotice">
-      💡 Hiện đang lưu cục bộ trên từng thiết bị. Nhấn <strong>☁️ Cấu hình đồng bộ</strong> và dán cấu hình Firebase Realtime Database để mọi người trên máy tính & điện thoại cập nhật trực tiếp theo thời gian thực khi có bất kỳ ai thay đổi.
+    <div id="localBanner" class="notice-box">
+      <span data-i18n="supaNotice">
+        ⚡ Project URL và Publishable Key đã điền sẵn. Bấm <strong>Lưu &amp; Kết nối ngay</strong> để bật đồng bộ Realtime.
+      </span>
+      <button class="btn btn-primary" onclick="quickConnectSupabase()">⚡ Lưu &amp; Kết nối ngay</button>
     </div>
 
-    <!-- TỔNG QUAN -->
     <section id="tab-overview" class="tab-section">
       <div class="page-header">
         <div>
@@ -421,12 +429,11 @@
       </div>
     </section>
 
-    <!-- BẢNG EXCEL CHÍNH -->
     <section id="tab-excel" class="tab-section hidden">
       <div class="page-header">
         <div>
           <h1 class="page-title" id="excelSectionTitle">Quản lý bảo trì</h1>
-          <p class="page-sub" data-i18n="excelSub">Sửa ô trực tiếp, tự động đồng bộ tức thì cho mọi thiết bị đang mở</p>
+          <p class="page-sub" data-i18n="excelSub">Sửa ô trực tiếp, tự động đồng bộ tức thì qua Supabase Realtime</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-accent" onclick="openTaskModal()" data-i18n="addTaskBtn">+ Tạo công việc</button>
@@ -473,7 +480,6 @@
       </div>
     </section>
 
-    <!-- NHÂN VIÊN -->
     <section id="tab-staff" class="tab-section hidden">
       <div class="page-header">
         <div>
@@ -498,12 +504,11 @@
       </div>
     </section>
 
-    <!-- LỊCH SỬ THAY ĐỔI -->
     <section id="tab-history" class="tab-section hidden">
       <div class="page-header">
         <div>
           <h1 class="page-title" data-i18n="historyTitle">Lịch sử thay đổi thời gian thực</h1>
-          <p class="page-sub" data-i18n="historySub">Ghi nhận các thao tác thêm, sửa, xóa và cập nhật trạng thái</p>
+          <p class="page-sub" data-i18n="historySub">Ghi nhận thao tác cập nhật dữ liệu giữa các thiết bị</p>
         </div>
       </div>
       <div class="panel">
@@ -511,7 +516,6 @@
       </div>
     </section>
 
-    <!-- BÁO CÁO / TÀI KHOẢN -->
     <section id="tab-simple" class="tab-section hidden">
       <div class="page-header">
         <div>
@@ -523,7 +527,6 @@
     </section>
   </main>
 
-  <!-- MODAL THÊM CÔNG VIỆC -->
   <div class="modal-backdrop" id="taskModal">
     <div class="modal">
       <h3 data-i18n="modalTitle">Thêm thiết bị / Công việc bảo trì</h3>
@@ -568,42 +571,44 @@
     </div>
   </div>
 
-  <!-- MODAL CẤU HÌNH ĐỒNG BỘ REALTIME -->
-  <div class="modal-backdrop" id="cloudModal">
+  <div class="modal-backdrop" id="supaModal">
     <div class="modal">
-      <h3>☁️ Cấu hình đồng bộ liên tục (Firebase Realtime Database)</h3>
+      <h3>⚡ Cấu hình đồng bộ Supabase Realtime</h3>
       <p style="font-size:12px;color:var(--muted);margin-top:0;">
-        Tạo project miễn phí tại <strong>console.firebase.google.com</strong> → bật <strong>Realtime Database</strong> (Test mode) → dán Database URL và tên người đang thao tác bên dưới. Mọi thiết bị dùng chung URL này sẽ tự cập nhật tức thì khi có 1 người thay đổi.
+        Project URL và Publishable Key đã điền sẵn. Bạn chỉ cần bấm <strong>Lưu &amp; Kết nối</strong>.
       </p>
       <div class="form-grid">
         <div class="form-group full">
-          <label>Tên người đang thao tác (hiển thị trên thiết bị khác)</label>
-          <input type="text" id="cfgActor" placeholder="Ví dụ: Kỹ thuật A / Điện thoại B" />
+          <label>Tên người đang thao tác</label>
+          <input type="text" id="sActor" placeholder="Ví dụ: Kỹ thuật A / Điện thoại B" />
         </div>
         <div class="form-group full">
-          <label>Firebase Realtime Database URL</label>
-          <input type="text" id="cfgDbUrl" placeholder="https://ten-project-default-rtdb.asia-southeast1.firebasedatabase.app" />
+          <label>Supabase Project URL</label>
+          <input type="text" id="sUrl" placeholder="https://krkxzqzjrzblewboiidq.supabase.co" />
         </div>
         <div class="form-group full">
-          <label>Đường dẫn nhánh dữ liệu (Room / Phòng chung)</label>
-          <input type="text" id="cfgRoom" placeholder="maintenance_board_v1" />
+          <label>Supabase Publishable Key</label>
+          <input type="text" id="sKey" placeholder="sb_publishable_..." />
         </div>
       </div>
       <div class="modal-actions">
-        <button class="btn btn-danger" onclick="disableCloudSync()">Ngắt đồng bộ (chỉ lưu máy)</button>
-        <button class="btn" onclick="closeCloudModal()">Đóng</button>
-        <button class="btn btn-primary" onclick="saveCloudConfig()">Lưu & Kết nối Realtime</button>
+        <button class="btn btn-danger" onclick="disableSupa()">Ngắt Supabase</button>
+        <button class="btn" onclick="closeSupaModal()">Đóng</button>
+        <button class="btn btn-primary" onclick="saveSupaConfig()">Lưu &amp; Kết nối</button>
       </div>
     </div>
   </div>
 
   <script>
+    const DEFAULT_SUPA_URL = "https://krkxzqzjrzblewboiidq.supabase.co";
+    const DEFAULT_SUPA_KEY = "sb_publishable_nS5lb-rYyY1XgnOxqd5JGg_7w-S0NFg";
+
     const i18n = {
       vi: {
         appTitle: "QUẢN LÝ BẢO TRÌ THIẾT BỊ",
-        syncConfigBtn: "☁️ Cấu hình đồng bộ",
+        supaConfigBtn: "⚡ Cấu hình Supabase",
         resetBtn: "Khôi phục mẫu",
-        localNotice: "💡 Hiện đang lưu cục bộ trên từng thiết bị. Nhấn <strong>☁️ Cấu hình đồng bộ</strong> và dán Firebase Realtime Database URL để mọi người trên máy tính & điện thoại tự động cập nhật liên tục khi có 1 người thay đổi.",
+        supaNotice: "⚡ Project URL và Publishable Key đã điền sẵn. Bấm <strong>Lưu &amp; Kết nối ngay</strong> để bật đồng bộ Realtime.",
         tabs: [
           { id: "overview", label: "Tổng quan" },
           { id: "logs", label: "Nhật ký bảo trì" },
@@ -643,7 +648,7 @@
         colNotify: "Nhắc việc",
         colAction: "Thao tác",
         colAssignedCount: "Số thiết bị phụ trách",
-        excelSub: "Sửa ô trực tiếp, tự động đồng bộ tức thì cho mọi thiết bị đang mở",
+        excelSub: "Sửa ô trực tiếp, tự động đồng bộ tức thì qua Supabase Realtime",
         exportBtn: "⬇ Xuất Excel (CSV)",
         importBtn: "⬆ Nhập CSV",
         filterAll: "Tất cả trạng thái",
@@ -666,9 +671,9 @@
       },
       en: {
         appTitle: "EQUIPMENT MAINTENANCE SYSTEM",
-        syncConfigBtn: "☁️ Sync Settings",
+        supaConfigBtn: "⚡ Supabase Config",
         resetBtn: "Reset Demo",
-        localNotice: "💡 Currently stored locally per device. Click <strong>☁️ Sync Settings</strong> and enter a Firebase Realtime Database URL so all computers and phones update continuously when anyone makes a change.",
+        supaNotice: "⚡ Project URL and Publishable Key are pre-filled. Click <strong>Save &amp; Connect Now</strong> to start Realtime sync.",
         tabs: [
           { id: "overview", label: "Overview" },
           { id: "logs", label: "Maintenance Logs" },
@@ -708,7 +713,7 @@
         colNotify: "Notify",
         colAction: "Action",
         colAssignedCount: "Assigned Equipment",
-        excelSub: "Inline editing with instant real-time sync across connected devices",
+        excelSub: "Inline editing with instant Supabase Realtime sync",
         exportBtn: "⬇ Export Excel (CSV)",
         importBtn: "⬆ Import CSV",
         filterAll: "All Statuses",
@@ -731,9 +736,9 @@
       },
       zh: {
         appTitle: "设备维护管理系统",
-        syncConfigBtn: "☁️ 同步设置",
+        supaConfigBtn: "⚡ Supabase 设置",
         resetBtn: "恢复默认",
-        localNotice: "💡 当前仅保存在本机浏览器。点击 <strong>☁️ 同步设置</strong> 并填入 Firebase Realtime Database 地址，即可在电脑和手机之间实时同步任何人的修改。",
+        supaNotice: "⚡ Project URL 和 Publishable Key 已预填。点击 <strong>立即保存并连接</strong> 即可启用实时同步。",
         tabs: [
           { id: "overview", label: "总览" },
           { id: "logs", label: "维护日志" },
@@ -773,7 +778,7 @@
         colNotify: "提醒",
         colAction: "操作",
         colAssignedCount: "负责设备数",
-        excelSub: "支持直接编辑，多人在线时实时自动同步",
+        excelSub: "支持直接编辑，通过 Supabase Realtime 实时同步",
         exportBtn: "⬇ 导出 Excel (CSV)",
         importBtn: "⬆ 导入 CSV",
         filterAll: "全部状态",
@@ -796,153 +801,125 @@
       }
     };
 
-    const STORAGE_KEY = "maint_rt_state_v1";
-    const CLOUD_CFG_KEY = "maint_rt_cloud_cfg_v1";
-    const clientId = "dev_" + Math.random().toString(36).slice(2, 8);
+    const SUPA_CFG_KEY = "maint_supa_cfg_v1";
+    const LOCAL_ROWS_KEY = "maint_supa_rows_v1";
+    const LOCAL_HIST_KEY = "maint_supa_hist_v1";
 
-    const defaultState = {
-      rows: [
-        { code: "MAY-001", name: "Máy nén khí trục vít", area: "Xưởng A", content: "Kiểm tra lọc gió, thay dầu máy nén", lastDate: "2026-11-10", cycle: 30, owner: "Nguyễn Văn An", email: "an.nguyen@company.com", done: false },
-        { code: "MAY-002", name: "Động cơ băng tải số 2", area: "Dây chuyền 2", content: "Kiểm tra tiếng ồn bất thường ở ổ bi", lastDate: "2026-11-28", cycle: 30, owner: "Trần Thị Bình", email: "binh.tran@company.com", done: true },
-        { code: "MAY-003", name: "Máy bơm nước làm mát", area: "Khu kỹ thuật", content: "Kiểm tra rò rỉ và áp suất đường ống", lastDate: "2026-11-15", cycle: 30, owner: "Nguyễn Văn An", email: "an.nguyen@company.com", done: false }
-      ],
-      history: [
-        { time: new Date().toLocaleString("vi-VN"), actor: "Hệ thống", action: "Khởi tạo dữ liệu mẫu" }
-      ],
-      updatedAt: Date.now(),
-      updatedBy: clientId
-    };
+    const defaultRows = [
+      { id: "demo-1", code: "MAY-001", name: "Máy nén khí trục vít", area: "Xưởng A", content: "Kiểm tra lọc gió, thay dầu máy nén", last_date: "2026-11-10", cycle: 30, owner: "Nguyễn Văn An", email: "an.nguyen@company.com", done: false, sort_order: 1 },
+      { id: "demo-2", code: "MAY-002", name: "Động cơ băng tải số 2", area: "Dây chuyền 2", content: "Kiểm tra tiếng ồn bất thường ở ổ bi", last_date: "2026-11-28", cycle: 30, owner: "Trần Thị Bình", email: "binh.tran@company.com", done: true, sort_order: 2 },
+      { id: "demo-3", code: "MAY-003", name: "Máy bơm nước làm mát", area: "Khu kỹ thuật", content: "Kiểm tra rò rỉ và áp suất đường ống", last_date: "2026-11-15", cycle: 30, owner: "Nguyễn Văn An", email: "an.nguyen@company.com", done: false, sort_order: 3 }
+    ];
 
     let lang = localStorage.getItem("maint_lang") || "vi";
     let currentTab = "overview";
-    let cloudCfg = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || "null") || {
-      actor: localStorage.getItem("maint_actor") || "Thành viên",
-      dbUrl: "",
-      room: "maintenance_board_v1"
+    let supaCfg = JSON.parse(localStorage.getItem(SUPA_CFG_KEY) || "null") || {
+      actor: "Thành viên",
+      url: DEFAULT_SUPA_URL,
+      key: DEFAULT_SUPA_KEY
     };
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || structuredClone(defaultState);
+    if (!supaCfg.url) supaCfg.url = DEFAULT_SUPA_URL;
+    if (!supaCfg.key || supaCfg.key.endsWith("...")) supaCfg.key = DEFAULT_SUPA_KEY;
+
+    let supaClient = null;
+    let realtimeChannel = null;
     let pollTimer = null;
-    let sseSource = null;
 
-    function addLog(actionText) {
-      state.history = [
-        {
-          time: new Date().toLocaleString("vi-VN"),
-          actor: cloudCfg.actor || "Thành viên",
-          action: actionText
-        },
-        ...(state.history || [])
-      ].slice(0, 50);
-    }
+    let rows = JSON.parse(localStorage.getItem(LOCAL_ROWS_KEY) || "null") || structuredClone(defaultRows);
+    let historyLogs = JSON.parse(localStorage.getItem(LOCAL_HIST_KEY) || "null") || [
+      { time_label: new Date().toLocaleString("vi-VN"), actor: "Hệ thống", action: "Khởi tạo dữ liệu mẫu" }
+    ];
 
-    function setSyncStatus(mode, label) {
+    function setSyncStatus(mode, text) {
       const pill = document.getElementById("syncPill");
-      const txt = document.getElementById("syncText");
+      const label = document.getElementById("syncText");
       pill.className = "sync-pill " + mode;
-      txt.innerText = label;
+      label.innerText = text;
     }
 
-    function getRealtimeEndpoint() {
-      const base = (cloudCfg.dbUrl || "").trim().replace(/\/+$/, "");
-      const room = (cloudCfg.room || "maintenance_board_v1").trim().replace(/^\/+|\/+$/g, "");
-      if (!base) return "";
-      return `${base}/${room}.json`;
+    function saveLocal() {
+      localStorage.setItem(LOCAL_ROWS_KEY, JSON.stringify(rows));
+      localStorage.setItem(LOCAL_HIST_KEY, JSON.stringify(historyLogs));
     }
 
-    async function persistState(actionDescription = "Cập nhật dữ liệu") {
-      if (actionDescription) addLog(actionDescription);
-      state.updatedAt = Date.now();
-      state.updatedBy = clientId;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderAll();
+    async function pushHistory(action) {
+      const entry = {
+        time_label: new Date().toLocaleString("vi-VN"),
+        actor: supaCfg.actor || "Thành viên",
+        action
+      };
+      historyLogs = [entry, ...historyLogs].slice(0, 50);
+      saveLocal();
+      if (supaClient) {
+        await supaClient.from("maintenance_history").insert(entry);
+      }
+    }
 
-      const endpoint = getRealtimeEndpoint();
-      if (!endpoint) return;
-
+    async function fetchFromSupabase() {
+      if (!supaClient) return;
       try {
-        const res = await fetch(endpoint, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(state)
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        setSyncStatus("live", "Realtime: Đã đồng bộ");
-      } catch (err) {
-        setSyncStatus("err", "Lỗi đồng bộ Cloud");
-      }
-    }
+        const { data: items, error: err1 } = await supaClient
+          .from("maintenance_items")
+          .select("*")
+          .order("sort_order", { ascending: true });
+        if (err1) throw err1;
+        rows = items || [];
 
-    function applyRemoteState(remoteData) {
-      if (!remoteData || !Array.isArray(remoteData.rows)) return;
-      if (remoteData.updatedBy === clientId && remoteData.updatedAt === state.updatedAt) return;
-      if ((remoteData.updatedAt || 0) !== (state.updatedAt || 0)) {
-        state = {
-          rows: remoteData.rows,
-          history: Array.isArray(remoteData.history) ? remoteData.history : [],
-          updatedAt: remoteData.updatedAt || Date.now(),
-          updatedBy: remoteData.updatedBy || "remote"
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const { data: hists } = await supaClient
+          .from("maintenance_history")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(50);
+        if (hists) historyLogs = hists;
+
+        saveLocal();
         renderAll();
+        setSyncStatus("live", "Supabase: Đang trực tuyến");
+      } catch (e) {
+        setSyncStatus("err", "Lỗi kết nối Supabase");
       }
     }
 
-    function startRealtimeListener() {
-      if (sseSource) {
-        sseSource.close();
-        sseSource = null;
+    function initSupabase() {
+      if (realtimeChannel && supaClient) {
+        supaClient.removeChannel(realtimeChannel);
+        realtimeChannel = null;
       }
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
       }
 
-      const endpoint = getRealtimeEndpoint();
-      document.getElementById("localBanner").classList.toggle("hidden", Boolean(endpoint));
+      const hasConfig = Boolean(supaCfg.url && supaCfg.key && !supaCfg.key.endsWith("..."));
+      document.getElementById("localBanner").classList.toggle("hidden", hasConfig);
 
-      if (!endpoint) {
+      if (!hasConfig || !window.supabase) {
+        supaClient = null;
         setSyncStatus("local", "Chế độ máy cục bộ");
         return;
       }
 
-      setSyncStatus("live", "Realtime: Đang kết nối...");
+      supaClient = window.supabase.createClient(supaCfg.url.trim(), supaCfg.key.trim());
+      setSyncStatus("live", "Supabase: Đang kết nối...");
+      fetchFromSupabase();
 
-      // 1. Server-Sent Events (SSE) đẩy cập nhật tức thì từ Firebase Realtime Database
-      try {
-        sseSource = new EventSource(endpoint);
-        sseSource.addEventListener("put", (e) => {
-          try {
-            const payload = JSON.parse(e.data);
-            if (payload && payload.data) {
-              applyRemoteState(payload.data);
-              setSyncStatus("live", "Realtime: Đang trực tuyến");
-            }
-          } catch (_) {}
-        });
-        sseSource.addEventListener("patch", async () => {
-          try {
-            const r = await fetch(endpoint);
-            if (r.ok) applyRemoteState(await r.json());
-          } catch (_) {}
-        });
-        sseSource.onerror = () => {
-          setSyncStatus("err", "Mất kết nối Realtime");
-        };
-      } catch (_) {}
-
-      // 2. Dự phòng kiểm tra mỗi 3 giây để đảm bảo luôn cập nhật trên mọi trình duyệt mobile
-      pollTimer = setInterval(async () => {
-        try {
-          const r = await fetch(endpoint + "?t=" + Date.now(), { cache: "no-store" });
-          if (r.ok) {
-            const data = await r.json();
-            if (data) {
-              applyRemoteState(data);
-              setSyncStatus("live", "Realtime: Đang trực tuyến");
-            }
+      realtimeChannel = supaClient
+        .channel("maint-realtime-channel")
+        .on("postgres_changes", { event: "*", schema: "public", table: "maintenance_items" }, () => {
+          fetchFromSupabase();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "maintenance_history" }, () => {
+          fetchFromSupabase();
+        })
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") {
+            setSyncStatus("live", "Supabase: Đang trực tuyến");
           }
-        } catch (_) {}
-      }, 3000);
+        });
+
+      pollTimer = setInterval(() => {
+        fetchFromSupabase();
+      }, 4000);
     }
 
     function addDays(dateStr, days) {
@@ -975,11 +952,11 @@
     function applyTranslations() {
       const t = i18n[lang];
       document.getElementById("langSelect").value = lang;
-      document.getElementById("actorNameDisplay").innerText = cloudCfg.actor || "Thành viên";
+      document.getElementById("actorNameDisplay").innerText = supaCfg.actor || "Thành viên";
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const key = el.getAttribute("data-i18n");
         if (!t[key]) return;
-        if (key === "localNotice") el.innerHTML = t[key];
+        if (key === "supaNotice") el.innerHTML = t[key];
         else el.innerText = t[key];
       });
       renderTabs();
@@ -1011,294 +988,21 @@
         document.getElementById("tab-simple").classList.remove("hidden");
         const tabObj = i18n[lang].tabs.find(x => x.id === tabId);
         document.getElementById("simpleTitle").innerText = tabObj ? tabObj.label : "";
-        document.getElementById("simpleContent").innerHTML = `<p>${i18n[lang].overviewSub} (${state.rows.length} ${i18n[lang].kpiTotal.toLowerCase()}).</p>`;
+        document.getElementById("simpleContent").innerHTML = `<p>${i18n[lang].overviewSub} (${rows.length} ${i18n[lang].kpiTotal.toLowerCase()}).</p>`;
       }
       renderAll();
     }
 
     function sendEmailForRow(idx) {
-      const r = state.rows[idx];
+      const r = rows[idx];
       if (!r.email) {
         alert("Chưa có email nhân viên!");
         return;
       }
-      const nextDate = addDays(r.lastDate, r.cycle);
+      const nextDate = addDays(r.last_date, r.cycle);
       const t = i18n[lang];
       const subject = encodeURIComponent(`${t.mailSubject} ${r.code} - ${r.name}`);
       const bodyText = t.mailBody
         .replace("{code}", r.code)
         .replace("{name}", r.name)
         .replace("{area}", r.area)
-        .replace("{content}", r.content)
-        .replace("{nextDate}", nextDate);
-      window.location.href = `mailto:${r.email}?subject=${subject}&body=${encodeURIComponent(bodyText)}`;
-    }
-
-    function sendBulkEmail() {
-      const dueRows = state.rows.map((r, i) => ({ r, i, st: getStatus(addDays(r.lastDate, r.cycle)) }))
-        .filter(x => (x.st.key === "soon" || x.st.key === "late") && x.r.email);
-      if (!dueRows.length) {
-        alert("Không có thiết bị nào sắp đến hạn / quá hạn có email!");
-        return;
-      }
-      const emails = [...new Set(dueRows.map(x => x.r.email))].join(",");
-      const listText = dueRows.map(x => `- ${x.r.code} (${x.r.name}): ${addDays(x.r.lastDate, x.r.cycle)} [${x.r.owner}]`).join("\n");
-      const subject = encodeURIComponent(i18n[lang].mailSubject + " (" + dueRows.length + ")");
-      const body = encodeURIComponent(listText);
-      window.location.href = `mailto:${emails}?subject=${subject}&body=${body}`;
-    }
-
-    function renderOverview() {
-      let ok = 0, due = 0, done = 0;
-      const upcomingBody = document.getElementById("overviewUpcoming");
-      const feed = document.getElementById("overviewFeed");
-      upcomingBody.innerHTML = "";
-      feed.innerHTML = "";
-
-      state.rows.forEach((r, idx) => {
-        const nextDate = addDays(r.lastDate, r.cycle);
-        const st = getStatus(nextDate);
-        if (st.key === "ok") ok++; else due++;
-        if (r.done) done++;
-
-        if (idx < 5) {
-          upcomingBody.innerHTML += `
-            <tr>
-              <td><strong>${r.code}</strong><br><span style="color:var(--muted);font-size:12px;">${r.name}</span></td>
-              <td>${r.content}</td>
-              <td>${nextDate}</td>
-              <td><span class="badge ${st.cls}">${st.label}</span></td>
-              <td><button class="btn" style="padding:4px 8px;font-size:12px;" onclick="sendEmailForRow(${idx})">✉️ ${i18n[lang].sendMail}</button></td>
-            </tr>
-          `;
-        }
-      });
-
-      (state.history || []).slice(0, 5).forEach(h => {
-        feed.innerHTML += `
-          <div class="feed-item">
-            <div class="feed-dot"></div>
-            <div>
-              <div class="feed-title">${h.action}</div>
-              <div class="feed-sub">${h.actor} · ${h.time}</div>
-            </div>
-          </div>
-        `;
-      });
-
-      document.getElementById("kpi-total").innerText = state.rows.length;
-      document.getElementById("kpi-ok").innerText = ok;
-      document.getElementById("kpi-due").innerText = due;
-      document.getElementById("kpi-done").innerText = done;
-    }
-
-    function renderExcelTable() {
-      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
-      const filter = document.getElementById("statusFilter").value;
-      const tbody = document.getElementById("excelBody");
-      tbody.innerHTML = "";
-
-      state.rows.forEach((r, idx) => {
-        const nextDate = addDays(r.lastDate, r.cycle);
-        const st = getStatus(nextDate);
-        const matchText = [r.code, r.name, r.area, r.content, r.owner, r.email].join(" ").toLowerCase().includes(q);
-        const matchStatus = filter === "all" || st.key === filter;
-        if (!matchText || !matchStatus) return;
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${idx + 1}</td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'code', this.innerText)">${r.code}</td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'name', this.innerText)">${r.name}</td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'area', this.innerText)">${r.area}</td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'content', this.innerText)">${r.content}</td>
-          <td><input type="date" value="${r.lastDate}" onchange="updateField(${idx}, 'lastDate', this.value)" style="border:none;background:transparent;font:inherit;" /></td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'cycle', this.innerText)">${r.cycle}</td>
-          <td>${nextDate}</td>
-          <td><span class="badge ${st.cls}">${st.label}</span></td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'owner', this.innerText)">${r.owner}</td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'email', this.innerText)">${r.email}</td>
-          <td style="white-space:nowrap;">
-            <button class="btn" style="padding:4px 8px;font-size:12px;" onclick="sendEmailForRow(${idx})">✉️</button>
-            <button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deleteRow(${idx})">✕</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderStaff() {
-      const map = {};
-      state.rows.forEach((r, idx) => {
-        const key = r.owner || "N/A";
-        if (!map[key]) map[key] = { owner: key, email: r.email, count: 0, firstIdx: idx };
-        map[key].count++;
-      });
-      document.getElementById("staffBody").innerHTML = Object.values(map).map(s => `
-        <tr>
-          <td><strong>${s.owner}</strong></td>
-          <td>${s.email || "-"}</td>
-          <td>${s.count}</td>
-          <td><button class="btn" style="padding:4px 10px;font-size:12px;" onclick="sendEmailForRow(${s.firstIdx})">✉️ ${i18n[lang].sendMail}</button></td>
-        </tr>
-      `).join("");
-    }
-
-    function renderHistory() {
-      const el = document.getElementById("historyList");
-      el.innerHTML = (state.history || []).map(h => `
-        <div class="feed-item">
-          <div class="feed-dot"></div>
-          <div>
-            <div class="feed-title">${h.action}</div>
-            <div class="feed-sub">${h.actor} · ${h.time}</div>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function updateField(idx, field, val) {
-      const cleanVal = field === "cycle" ? (parseInt(val, 10) || 30) : val.trim();
-      if (state.rows[idx][field] === cleanVal) return;
-      state.rows[idx][field] = cleanVal;
-      persistState(`Sửa ${state.rows[idx].code} (${field})`);
-    }
-
-    function deleteRow(idx) {
-      const removed = state.rows[idx];
-      state.rows.splice(idx, 1);
-      persistState(`Xóa thiết bị ${removed ? removed.code : ""}`);
-    }
-
-    function openTaskModal() {
-      document.getElementById("mLastDate").value = new Date().toISOString().split("T")[0];
-      document.getElementById("taskModal").classList.add("open");
-    }
-    function closeTaskModal() {
-      document.getElementById("taskModal").classList.remove("open");
-    }
-    function saveTaskModal() {
-      const code = document.getElementById("mCode").value || `MAY-00${state.rows.length + 1}`;
-      state.rows.push({
-        code,
-        name: document.getElementById("mName").value || "Thiết bị mới",
-        area: document.getElementById("mArea").value || "Xưởng A",
-        lastDate: document.getElementById("mLastDate").value,
-        cycle: parseInt(document.getElementById("mCycle").value, 10) || 30,
-        owner: document.getElementById("mOwner").value || "Nhân viên",
-        email: document.getElementById("mEmail").value || "",
-        content: document.getElementById("mContent").value || "",
-        done: false
-      });
-      closeTaskModal();
-      persistState(`Thêm thiết bị ${code}`);
-    }
-
-    function openCloudModal() {
-      document.getElementById("cfgActor").value = cloudCfg.actor || "";
-      document.getElementById("cfgDbUrl").value = cloudCfg.dbUrl || "";
-      document.getElementById("cfgRoom").value = cloudCfg.room || "maintenance_board_v1";
-      document.getElementById("cloudModal").classList.add("open");
-    }
-    function closeCloudModal() {
-      document.getElementById("cloudModal").classList.remove("open");
-    }
-    async function saveCloudConfig() {
-      cloudCfg = {
-        actor: document.getElementById("cfgActor").value.trim() || "Thành viên",
-        dbUrl: document.getElementById("cfgDbUrl").value.trim(),
-        room: document.getElementById("cfgRoom").value.trim() || "maintenance_board_v1"
-      };
-      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
-      localStorage.setItem("maint_actor", cloudCfg.actor);
-      document.getElementById("actorNameDisplay").innerText = cloudCfg.actor;
-      closeCloudModal();
-      startRealtimeListener();
-
-      const endpoint = getRealtimeEndpoint();
-      if (endpoint) {
-        try {
-          const res = await fetch(endpoint + "?t=" + Date.now(), { cache: "no-store" });
-          const remote = await res.json();
-          if (remote && Array.isArray(remote.rows)) {
-            applyRemoteState(remote);
-          } else {
-            await persistState("Đồng bộ dữ liệu ban đầu lên Cloud");
-          }
-        } catch (_) {
-          setSyncStatus("err", "Lỗi kết nối URL");
-        }
-      }
-    }
-    function disableCloudSync() {
-      cloudCfg.dbUrl = "";
-      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
-      closeCloudModal();
-      startRealtimeListener();
-    }
-
-    function resetDemo() {
-      state = structuredClone(defaultState);
-      persistState("Khôi phục dữ liệu mẫu");
-    }
-
-    function exportCSV() {
-      const headers = ["Ma TB", "Ten thiet bi", "Khu vuc", "Noi dung", "Ngay gan nhat", "Chu ky", "Ngay du kien", "Nhan vien", "Email"];
-      const lines = [headers.join(",")];
-      state.rows.forEach(r => {
-        const vals = [r.code, r.name, r.area, r.content, r.lastDate, r.cycle, addDays(r.lastDate, r.cycle), r.owner, r.email]
-          .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
-        lines.push(vals.join(","));
-      });
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "quan_ly_bao_tri.csv";
-      a.click();
-    }
-
-    function importCSV(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
-        const imported = [];
-        for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].split(",").map(c => c.replace(/^"|"$/g, "").trim());
-          if (cols.length >= 2) {
-            imported.push({
-              code: cols[0] || `MAY-${i}`,
-              name: cols[1] || "",
-              area: cols[2] || "",
-              content: cols[3] || "",
-              lastDate: cols[4] || "",
-              cycle: parseInt(cols[5], 10) || 30,
-              owner: cols[7] || "",
-              email: cols[8] || "",
-              done: false
-            });
-          }
-        }
-        if (imported.length) {
-          state.rows = imported;
-          persistState(`Nhập ${imported.length} dòng từ CSV`);
-        }
-      };
-      reader.readAsText(file, "UTF-8");
-      e.target.value = "";
-    }
-
-    function renderAll() {
-      renderOverview();
-      renderExcelTable();
-      renderStaff();
-      renderHistory();
-    }
-
-    applyTranslations();
-    renderAll();
-    startRealtimeListener();
-  </script>
-</body>
-</html>
