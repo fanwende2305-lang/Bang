@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản Lý Bảo Trì Thiết Bị (Supabase Realtime)</title>
+  <title>Quản Lý Bảo Trì Thiết Bị (Supabase Realtime & Auth)</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -158,6 +158,8 @@
     .btn-accent:hover { background: var(--accent-hover); }
     .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
     .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; }
     .btn-danger { color: var(--danger); border-color: #fecaca; }
     .btn-danger:hover { background: var(--danger-bg); }
 
@@ -236,6 +238,7 @@
     .badge-ok { background: var(--success-bg); color: var(--success); }
     .badge-warn { background: var(--warning-bg); color: var(--warning); }
     .badge-late { background: var(--danger-bg); color: var(--danger); }
+    .badge-admin { background: var(--info-bg); color: var(--info); }
 
     .feed-item {
       padding: 14px 18px;
@@ -299,12 +302,13 @@
     .form-group { display: flex; flex-direction: column; gap: 4px; }
     .form-group.full { grid-column: 1 / -1; }
     .form-group label { font-size: 12px; font-weight: 600; color: var(--muted); }
-    .form-group input {
+    .form-group input, .form-group select {
       padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
       font-size: 13px;
       font-family: inherit;
+      background: #fff;
     }
     .modal-actions {
       margin-top: 18px;
@@ -314,223 +318,322 @@
     }
     .hidden { display: none !important; }
     input[type="file"] { display: none; }
-    .notice-box {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e3a8a;
-      padding: 12px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      margin-bottom: 16px;
+
+    .auth-screen {
+      min-height: 100vh;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
+      justify-content: center;
+      padding: 20px;
+      background: var(--bg);
     }
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+    }
+    .auth-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: var(--header-bg);
+      color: #fff;
+      border-color: var(--header-bg);
+    }
+    .msg-error { color: var(--danger); font-size: 12px; margin-top: 8px; }
+    .msg-ok { color: var(--success); font-size: 12px; margin-top: 8px; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span>⚙️</span>
-      <span data-i18n="appTitle">QUẢN LÝ BẢO TRÌ THIẾT BỊ</span>
-    </div>
-    <div class="topbar-right">
-      <div id="syncPill" class="sync-pill local">
-        <span class="sync-dot"></span>
-        <span id="syncText">Chế độ máy cục bộ</span>
+  <!-- MÀN HÌNH ĐĂNG NHẬP / TẠO TÀI KHOẢN -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div style="font-size:18px;font-weight:700;margin-bottom:4px;">⚙️ QUẢN LÝ BẢO TRÌ</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">
+        Tài khoản mới cần được Admin duyệt. Đăng nhập đúng tài khoản Admin để quản trị toàn bộ.
       </div>
-      <button class="btn-ghost" onclick="openSupaModal()" data-i18n="supaConfigBtn">⚡ Cấu hình Supabase</button>
-      <select id="langSelect" class="lang-select" onchange="changeLang(this.value)">
-        <option value="vi">🇻🇳 Tiếng Việt</option>
-        <option value="en">🇬🇧 English</option>
-        <option value="zh">🇨🇳 中文</option>
-      </select>
-      <span id="actorBadge">👤 <span id="actorNameDisplay">Thành viên</span></span>
-      <button class="btn-ghost" onclick="resetDemo()" data-i18n="resetBtn">Khôi phục mẫu</button>
-    </div>
-  </header>
 
-  <nav class="nav-tabs" id="navTabs"></nav>
+      <div class="auth-tabs">
+        <button id="authTabLogin" class="auth-tab active" onclick="setAuthMode('login')">Đăng nhập</button>
+        <button id="authTabRegister" class="auth-tab" onclick="setAuthMode('register')">Tạo tài khoản</button>
+      </div>
 
-  <main class="main">
-    <div id="localBanner" class="notice-box">
-      <span data-i18n="supaNotice">
-        ⚡ Project URL và Publishable Key đã được cấu hình sẵn. Bấm <strong>Lưu &amp; Kết nối ngay</strong> để đồng bộ dữ liệu với Supabase.
-      </span>
-      <button class="btn btn-primary" onclick="quickConnectSupabase()">⚡ Lưu &amp; Kết nối ngay</button>
-    </div>
-
-    <!-- TỔNG QUAN -->
-    <section id="tab-overview" class="tab-section">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title" data-i18n="overviewTitle">Tổng quan hệ thống</h1>
-          <p class="page-sub" data-i18n="overviewSub">Theo dõi tình trạng thiết bị và hoạt động bảo trì theo thời gian thực</p>
+      <div class="form-grid">
+        <div id="regNameGroup" class="form-group full hidden">
+          <label>Họ tên</label>
+          <input type="text" id="authName" placeholder="Nguyễn Văn A" />
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="sendBulkEmail()" data-i18n="sendAllEmailBtn">✉️ Gửi Email nhắc việc sắp đến hạn</button>
-          <button class="btn btn-accent" onclick="openTaskModal()" data-i18n="addTaskBtn">+ Tạo công việc</button>
+        <div class="form-group full">
+          <label>Email</label>
+          <input type="email" id="authEmail" placeholder="email@company.com" />
+        </div>
+        <div class="form-group full">
+          <label>Mật khẩu</label>
+          <input type="password" id="authPassword" placeholder="••••••••" />
         </div>
       </div>
 
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label" data-i18n="kpiTotal">Tổng thiết bị</div>
-          <div class="kpi-val" id="kpi-total">0</div>
-          <div class="kpi-desc" data-i18n="kpiTotalDesc">Thiết bị đã khai báo</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label" data-i18n="kpiActive">Đang hoạt động</div>
-          <div class="kpi-val" style="color:var(--success)" id="kpi-ok">0</div>
-          <div class="kpi-desc" data-i18n="kpiActiveDesc">Thiết bị hoạt động bình thường</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label" data-i18n="kpiSoon">Sắp đến hạn / Quá hạn</div>
-          <div class="kpi-val" style="color:var(--warning)" id="kpi-due">0</div>
-          <div class="kpi-desc" data-i18n="kpiSoonDesc">Cần chuẩn bị bảo trì</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label" data-i18n="kpiDone">Đã hoàn thành</div>
-          <div class="kpi-val" style="color:var(--info)" id="kpi-done">0</div>
-          <div class="kpi-desc" data-i18n="kpiDoneDesc">Công việc đã xử lý</div>
-        </div>
+      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="authSubmitBtn" class="btn btn-primary" style="flex:1;justify-content:center;" onclick="submitAuth()">Đăng nhập</button>
+        <button type="button" class="btn btn-accent" onclick="fillAdminCredentials()">Điền Admin</button>
       </div>
 
-      <div class="dash-split">
-        <div class="panel">
-          <div class="panel-head">
-            <span data-i18n="upcomingTitle">Lịch bảo trì sắp tới</span>
-            <span class="panel-link" onclick="switchTab('schedule')" data-i18n="viewAll">Xem tất cả →</span>
+      <div id="authMessage"></div>
+
+      <div id="pendingBox" class="hidden" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+        <div style="font-size:13px;font-weight:600;color:var(--warning);margin-bottom:8px;">
+          Tài khoản đang chờ Admin phê duyệt
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          Sau khi Admin duyệt tài khoản của bạn, bấm nút dưới để vào hệ thống.
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary" onclick="checkApprovalAgain()">Kiểm tra duyệt</button>
+          <button class="btn" onclick="logoutUser()">Đăng xuất</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ỨNG DỤNG CHÍNH -->
+  <div id="appShell" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span>⚙️</span>
+        <span data-i18n="appTitle">QUẢN LÝ BẢO TRÌ THIẾT BỊ</span>
+      </div>
+      <div class="topbar-right">
+        <div id="syncPill" class="sync-pill local">
+          <span class="sync-dot"></span>
+          <span id="syncText">Chế độ máy cục bộ</span>
+        </div>
+        <button class="btn-ghost" onclick="openNameModal()">✏️ Đổi tên</button>
+        <select id="langSelect" class="lang-select" onchange="changeLang(this.value)">
+          <option value="vi">🇻🇳 Tiếng Việt</option>
+          <option value="en">🇬🇧 English</option>
+          <option value="zh">🇨🇳 中文</option>
+        </select>
+        <span id="actorBadge">👤 <strong id="actorNameDisplay">Thành viên</strong> <span id="roleBadge" class="badge badge-ok">MEMBER</span></span>
+        <button class="btn-ghost" onclick="logoutUser()">Đăng xuất</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs" id="navTabs"></nav>
+
+    <main class="main">
+      <!-- TỔNG QUAN -->
+      <section id="tab-overview" class="tab-section">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" data-i18n="overviewTitle">Tổng quan hệ thống</h1>
+            <p class="page-sub" id="permHint">Bạn chỉ có thể sửa/xóa các công việc gán cho email của bạn.</p>
           </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="sendBulkEmail()" data-i18n="sendAllEmailBtn">✉️ Gửi Email nhắc việc sắp đến hạn</button>
+            <button class="btn btn-accent" onclick="openTaskModal()" data-i18n="addTaskBtn">+ Tạo công việc</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpiTotal">Tổng thiết bị</div>
+            <div class="kpi-val" id="kpi-total">0</div>
+            <div class="kpi-desc" data-i18n="kpiTotalDesc">Thiết bị đã khai báo</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpiActive">Đang hoạt động</div>
+            <div class="kpi-val" style="color:var(--success)" id="kpi-ok">0</div>
+            <div class="kpi-desc" data-i18n="kpiActiveDesc">Thiết bị hoạt động bình thường</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpiSoon">Sắp đến hạn / Quá hạn</div>
+            <div class="kpi-val" style="color:var(--warning)" id="kpi-due">0</div>
+            <div class="kpi-desc" data-i18n="kpiSoonDesc">Cần chuẩn bị bảo trì</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpiDone">Đã hoàn thành</div>
+            <div class="kpi-val" style="color:var(--info)" id="kpi-done">0</div>
+            <div class="kpi-desc" data-i18n="kpiDoneDesc">Công việc đã xử lý</div>
+          </div>
+        </div>
+
+        <div class="dash-split">
+          <div class="panel">
+            <div class="panel-head">
+              <span data-i18n="upcomingTitle">Lịch bảo trì sắp tới</span>
+              <span class="panel-link" onclick="switchTab('schedule')" data-i18n="viewAll">Xem tất cả →</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="colEquip">Thiết bị</th>
+                    <th data-i18n="colContent">Nội dung</th>
+                    <th data-i18n="colNextDate">Ngày dự kiến</th>
+                    <th data-i18n="colStatus">Trạng thái</th>
+                    <th data-i18n="colNotify">Nhắc việc</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewUpcoming"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span data-i18n="recentTitle">Hoạt động cập nhật gần đây</span>
+              <span class="panel-link" onclick="switchTab('history')" data-i18n="openHistory">Xem lịch sử →</span>
+            </div>
+            <div id="overviewFeed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BẢNG EXCEL CHÍNH -->
+      <section id="tab-excel" class="tab-section hidden">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="excelSectionTitle">Quản lý bảo trì</h1>
+            <p class="page-sub" data-i18n="excelSub">Sửa ô trực tiếp, tự động đồng bộ tức thì qua Supabase Realtime</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-accent" onclick="openTaskModal()" data-i18n="addTaskBtn">+ Tạo công việc</button>
+            <button class="btn" onclick="exportCSV()" data-i18n="exportBtn">⬇ Xuất Excel (CSV)</button>
+            <label class="btn" style="margin:0;">
+              <span data-i18n="importBtn">⬆ Nhập CSV</span>
+              <input type="file" accept=".csv" onchange="importCSV(event)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="searchInput" placeholder="Tìm mã TB, tên thiết bị, nhân viên..." oninput="renderExcelTable()" />
+          <select id="statusFilter" onchange="renderExcelTable()">
+            <option value="all" data-i18n="filterAll">Tất cả trạng thái</option>
+            <option value="ok" data-i18n="filterOk">Bình thường</option>
+            <option value="soon" data-i18n="filterSoon">Sắp đến hạn (≤ 7 ngày)</option>
+            <option value="late" data-i18n="filterLate">Quá hạn</option>
+          </select>
+        </div>
+
+        <div class="panel">
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th data-i18n="colEquip">Thiết bị</th>
-                  <th data-i18n="colContent">Nội dung</th>
+                  <th>STT</th>
+                  <th data-i18n="colCode">Mã TB</th>
+                  <th data-i18n="colEquipName">Tên thiết bị</th>
+                  <th data-i18n="colArea">Khu vực</th>
+                  <th data-i18n="colContent">Nội dung bảo trì</th>
+                  <th data-i18n="colLastDate">Ngày gần nhất</th>
+                  <th data-i18n="colCycle">Chu kỳ (ngày)</th>
                   <th data-i18n="colNextDate">Ngày dự kiến</th>
                   <th data-i18n="colStatus">Trạng thái</th>
-                  <th data-i18n="colNotify">Nhắc việc</th>
+                  <th data-i18n="colOwner">Nhân viên</th>
+                  <th>Email</th>
+                  <th data-i18n="colAction">Thao tác</th>
                 </tr>
               </thead>
-              <tbody id="overviewUpcoming"></tbody>
+              <tbody id="excelBody"></tbody>
             </table>
           </div>
         </div>
+      </section>
 
-        <div class="panel">
-          <div class="panel-head">
-            <span data-i18n="recentTitle">Hoạt động cập nhật gần đây</span>
-            <span class="panel-link" onclick="switchTab('history')" data-i18n="openHistory">Xem lịch sử →</span>
+      <!-- NHÂN VIÊN -->
+      <section id="tab-staff" class="tab-section hidden">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" data-i18n="staffTitle">Danh sách nhân viên phụ trách</h1>
+            <p class="page-sub" data-i18n="staffSub">Thông tin liên hệ nhận email nhắc việc bảo trì định kỳ</p>
           </div>
-          <div id="overviewFeed"></div>
         </div>
-      </div>
-    </section>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="colOwner">Nhân viên</th>
+                  <th>Email</th>
+                  <th data-i18n="colAssignedCount">Số thiết bị phụ trách</th>
+                  <th data-i18n="colAction">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="staffBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-    <!-- BẢNG EXCEL CHÍNH -->
-    <section id="tab-excel" class="tab-section hidden">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title" id="excelSectionTitle">Quản lý bảo trì</h1>
-          <p class="page-sub" data-i18n="excelSub">Sửa ô trực tiếp, tự động đồng bộ tức thì qua Supabase Realtime</p>
+      <!-- ADMIN: PHÊ DUYỆT TÀI KHOẢN -->
+      <section id="tab-admin" class="tab-section hidden">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Phê duyệt tài khoản</h1>
+            <p class="page-sub">Duyệt tài khoản mới hoặc thu hồi quyền truy cập. Tài khoản Admin cố định là Adminqlbt@gmail.com.</p>
+          </div>
+          <button class="btn" onclick="loadUsersForAdmin()">↻ Tải lại danh sách</button>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-accent" onclick="openTaskModal()" data-i18n="addTaskBtn">+ Tạo công việc</button>
-          <button class="btn" onclick="exportCSV()" data-i18n="exportBtn">⬇ Xuất Excel (CSV)</button>
-          <label class="btn" style="margin:0;">
-            <span data-i18n="importBtn">⬆ Nhập CSV</span>
-            <input type="file" accept=".csv" onchange="importCSV(event)" />
-          </label>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Họ tên</th>
+                  <th>Email</th>
+                  <th>Vai trò</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersBody"></tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="toolbar">
-        <input type="text" id="searchInput" placeholder="Tìm mã TB, tên thiết bị, nhân viên..." oninput="renderExcelTable()" />
-        <select id="statusFilter" onchange="renderExcelTable()">
-          <option value="all" data-i18n="filterAll">Tất cả trạng thái</option>
-          <option value="ok" data-i18n="filterOk">Bình thường</option>
-          <option value="soon" data-i18n="filterSoon">Sắp đến hạn (≤ 7 ngày)</option>
-          <option value="late" data-i18n="filterLate">Quá hạn</option>
-        </select>
-      </div>
+      <!-- LỊCH SỬ THAY ĐỔI -->
+      <section id="tab-history" class="tab-section hidden">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" data-i18n="historyTitle">Lịch sử thay đổi thời gian thực</h1>
+            <p class="page-sub" data-i18n="historySub">Ghi nhận thao tác cập nhật dữ liệu giữa các thiết bị</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="historyList"></div>
+        </div>
+      </section>
 
-      <div class="panel">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>STT</th>
-                <th data-i18n="colCode">Mã TB</th>
-                <th data-i18n="colEquipName">Tên thiết bị</th>
-                <th data-i18n="colArea">Khu vực</th>
-                <th data-i18n="colContent">Nội dung bảo trì</th>
-                <th data-i18n="colLastDate">Ngày gần nhất</th>
-                <th data-i18n="colCycle">Chu kỳ (ngày)</th>
-                <th data-i18n="colNextDate">Ngày dự kiến</th>
-                <th data-i18n="colStatus">Trạng thái</th>
-                <th data-i18n="colOwner">Nhân viên</th>
-                <th>Email</th>
-                <th data-i18n="colAction">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody id="excelBody"></tbody>
-          </table>
+      <!-- BÁO CÁO / TÀI KHOẢN -->
+      <section id="tab-simple" class="tab-section hidden">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="simpleTitle">Báo cáo</h1>
+            <p class="page-sub" id="simpleSub">Tổng hợp dữ liệu hệ thống</p>
+          </div>
         </div>
-      </div>
-    </section>
-
-    <!-- NHÂN VIÊN -->
-    <section id="tab-staff" class="tab-section hidden">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title" data-i18n="staffTitle">Danh sách nhân viên phụ trách</h1>
-          <p class="page-sub" data-i18n="staffSub">Thông tin liên hệ nhận email nhắc việc bảo trì định kỳ</p>
-        </div>
-      </div>
-      <div class="panel">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th data-i18n="colOwner">Nhân viên</th>
-                <th>Email</th>
-                <th data-i18n="colAssignedCount">Số thiết bị phụ trách</th>
-                <th data-i18n="colAction">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody id="staffBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- LỊCH SỬ THAY ĐỔI -->
-    <section id="tab-history" class="tab-section hidden">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title" data-i18n="historyTitle">Lịch sử thay đổi thời gian thực</h1>
-          <p class="page-sub" data-i18n="historySub">Ghi nhận thao tác cập nhật dữ liệu giữa các thiết bị</p>
-        </div>
-      </div>
-      <div class="panel">
-        <div id="historyList"></div>
-      </div>
-    </section>
-
-    <!-- BÁO CÁO / TÀI KHOẢN -->
-    <section id="tab-simple" class="tab-section hidden">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title" id="simpleTitle">Báo cáo</h1>
-          <p class="page-sub" id="simpleSub">Tổng hợp dữ liệu hệ thống</p>
-        </div>
-      </div>
-      <div class="panel" style="padding:20px;" id="simpleContent"></div>
-    </section>
-  </main>
+        <div class="panel" style="padding:20px;" id="simpleContent"></div>
+      </section>
+    </main>
+  </div>
 
   <!-- MODAL THÊM CÔNG VIỆC -->
   <div class="modal-backdrop" id="taskModal">
@@ -559,11 +662,11 @@
         </div>
         <div class="form-group">
           <label data-i18n="colOwner">Nhân viên</label>
-          <input type="text" id="mOwner" placeholder="Nguyễn Văn An" />
+          <input type="text" id="mOwner" placeholder="Tên nhân viên" />
         </div>
         <div class="form-group full">
-          <label>Email</label>
-          <input type="email" id="mEmail" placeholder="an.nguyen@company.com" />
+          <label>Email phụ trách</label>
+          <input type="email" id="mEmail" placeholder="nhanvien@company.com" />
         </div>
         <div class="form-group full">
           <label data-i18n="colContent">Nội dung bảo trì</label>
@@ -577,45 +680,29 @@
     </div>
   </div>
 
-  <!-- MODAL CẤU HÌNH SUPABASE -->
-  <div class="modal-backdrop" id="supaModal">
-    <div class="modal">
-      <h3>⚡ Cấu hình đồng bộ Supabase Realtime</h3>
-      <p style="font-size:12px;color:var(--muted);margin-top:0;">
-        Project URL và Publishable Key đã được điền sẵn. Bạn có thể chỉnh tên người thao tác rồi bấm <strong>Lưu &amp; Kết nối</strong>.
-      </p>
-      <div class="form-grid">
-        <div class="form-group full">
-          <label>Tên người đang thao tác</label>
-          <input type="text" id="sActor" placeholder="Ví dụ: Kỹ thuật A / Điện thoại B" />
-        </div>
-        <div class="form-group full">
-          <label>Supabase Project URL</label>
-          <input type="text" id="sUrl" placeholder="https://krkxzqzjrzblewboiidq.supabase.co" />
-        </div>
-        <div class="form-group full">
-          <label>Supabase Publishable Key</label>
-          <input type="text" id="sKey" placeholder="sb_publishable_..." />
-        </div>
+  <!-- MODAL ĐỔI TÊN (CHỈ CẦN 1 NÚT LƯU) -->
+  <div class="modal-backdrop" id="nameModal">
+    <div class="modal" style="max-width:400px;">
+      <h3>Tên hiển thị của bạn</h3>
+      <div class="form-group">
+        <label>Tên người thao tác</label>
+        <input type="text" id="nameInput" placeholder="Nhập tên của bạn" />
       </div>
       <div class="modal-actions">
-        <button class="btn btn-danger" onclick="disableSupa()">Ngắt Supabase</button>
-        <button class="btn" onclick="closeSupaModal()">Đóng</button>
-        <button class="btn btn-primary" onclick="saveSupaConfig()">Lưu &amp; Kết nối</button>
+        <button class="btn btn-primary" onclick="saveNameOnly()">Lưu</button>
       </div>
     </div>
   </div>
 
   <script>
-    const DEFAULT_SUPA_URL = "https://krkxzqzjrzblewboiidq.supabase.co";
-    const DEFAULT_SUPA_KEY = "sb_publishable_nS5lb-rYyY1XgnOxqd5JGg_7w-S0NFg";
+    const SUPA_URL = "https://krkxzqzjrzblewboiidq.supabase.co";
+    const SUPA_KEY = "sb_publishable_nS5lb-rYyY1XgnOxqd5JGg_7w-S0NFg";
+    const ADMIN_EMAIL = "Adminqlbt@gmail.com";
+    const ADMIN_PASS_HINT = "Admin123@";
 
     const i18n = {
       vi: {
         appTitle: "QUẢN LÝ BẢO TRÌ THIẾT BỊ",
-        supaConfigBtn: "⚡ Cấu hình Supabase",
-        resetBtn: "Khôi phục mẫu",
-        supaNotice: "⚡ Project URL và Publishable Key đã được cấu hình sẵn. Bấm <strong>Lưu &amp; Kết nối ngay</strong> để đồng bộ dữ liệu với Supabase.",
         tabs: [
           { id: "overview", label: "Tổng quan" },
           { id: "logs", label: "Nhật ký bảo trì" },
@@ -627,7 +714,6 @@
           { id: "account", label: "Tài khoản" }
         ],
         overviewTitle: "Tổng quan hệ thống",
-        overviewSub: "Theo dõi tình trạng thiết bị và hoạt động bảo trì theo thời gian thực",
         sendAllEmailBtn: "✉️ Gửi Email nhắc việc sắp đến hạn",
         addTaskBtn: "+ Tạo công việc",
         kpiTotal: "Tổng thiết bị",
@@ -674,13 +760,10 @@
         stLate: "Quá hạn",
         sendMail: "Gửi Email",
         mailSubject: "[Nhắc việc bảo trì] Thiết bị sắp đến hạn:",
-        mailBody: "Chào bạn,\n\nThiết bị sau sắp đến hạn bảo trì, vui lòng chuẩn bị vật tư và kế hoạch thực hiện:\n- Mã thiết bị: {code}\n- Tên thiết bị: {name}\n- Khu vực: {area}\n- Nội dung: {content}\n- Ngày dự kiến: {nextDate}\n\nTrân trọng."
+        mailBody: "Chào bạn,\n\nThiết bị sau sắp đến hạn bảo trì:\n- Mã thiết bị: {code}\n- Tên thiết bị: {name}\n- Khu vực: {area}\n- Nội dung: {content}\n- Ngày dự kiến: {nextDate}\n\nTrân trọng."
       },
       en: {
         appTitle: "EQUIPMENT MAINTENANCE SYSTEM",
-        supaConfigBtn: "⚡ Supabase Config",
-        resetBtn: "Reset Demo",
-        supaNotice: "⚡ Project URL and Publishable Key are pre-configured. Click <strong>Save &amp; Connect Now</strong> to sync with Supabase.",
         tabs: [
           { id: "overview", label: "Overview" },
           { id: "logs", label: "Maintenance Logs" },
@@ -692,7 +775,6 @@
           { id: "account", label: "Account" }
         ],
         overviewTitle: "System Overview",
-        overviewSub: "Real-time equipment status and maintenance tracking",
         sendAllEmailBtn: "✉️ Email Due Reminders",
         addTaskBtn: "+ Create Task",
         kpiTotal: "Total Equipment",
@@ -743,9 +825,6 @@
       },
       zh: {
         appTitle: "设备维护管理系统",
-        supaConfigBtn: "⚡ Supabase 设置",
-        resetBtn: "恢复默认",
-        supaNotice: "⚡ Project URL 和 Publishable Key 已预填。点击 <strong>立即保存并连接</strong> 即可与 Supabase 同步。",
         tabs: [
           { id: "overview", label: "总览" },
           { id: "logs", label: "维护日志" },
@@ -757,7 +836,6 @@
           { id: "account", label: "账号" }
         ],
         overviewTitle: "系统总览",
-        overviewSub: "实时监控设备状态与维护计划执行情况",
         sendAllEmailBtn: "✉️ 发送到期邮件提醒",
         addTaskBtn: "+ 新建任务",
         kpiTotal: "设备总数",
@@ -808,125 +886,276 @@
       }
     };
 
-    const SUPA_CFG_KEY = "maint_supa_cfg_v2";
-    const LOCAL_ROWS_KEY = "maint_supa_rows_v1";
-    const LOCAL_HIST_KEY = "maint_supa_hist_v1";
-
-    const defaultRows = [
-      { id: "demo-1", code: "MAY-001", name: "Máy nén khí trục vít", area: "Xưởng A", content: "Kiểm tra lọc gió, thay dầu máy nén", last_date: "2026-11-10", cycle: 30, owner: "Nguyễn Văn An", email: "an.nguyen@company.com", done: false, sort_order: 1 },
-      { id: "demo-2", code: "MAY-002", name: "Động cơ băng tải số 2", area: "Dây chuyền 2", content: "Kiểm tra tiếng ồn bất thường ở ổ bi", last_date: "2026-11-28", cycle: 30, owner: "Trần Thị Bình", email: "binh.tran@company.com", done: true, sort_order: 2 },
-      { id: "demo-3", code: "MAY-003", name: "Máy bơm nước làm mát", area: "Khu kỹ thuật", content: "Kiểm tra rò rỉ và áp suất đường ống", last_date: "2026-11-15", cycle: 30, owner: "Nguyễn Văn An", email: "an.nguyen@company.com", done: false, sort_order: 3 }
-    ];
+    const supa = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+    // Client phụ để tạo tài khoản mới mà không làm mất phiên đăng nhập hiện tại của Admin
+    const regClient = window.supabase.createClient(SUPA_URL, SUPA_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
 
     let lang = localStorage.getItem("maint_lang") || "vi";
     let currentTab = "overview";
-    let supaCfg = JSON.parse(localStorage.getItem(SUPA_CFG_KEY) || "null") || {
-      actor: "Thành viên",
-      url: DEFAULT_SUPA_URL,
-      key: DEFAULT_SUPA_KEY
-    };
-    if (!supaCfg.url) supaCfg.url = DEFAULT_SUPA_URL;
-    if (!supaCfg.key || supaCfg.key.endsWith("...")) supaCfg.key = DEFAULT_SUPA_KEY;
-
-    let supaClient = null;
+    let authMode = "login";
+    let currentUser = null;
+    let currentProfile = null;
+    let rows = [];
+    let historyLogs = [];
+    let adminUsers = [];
     let realtimeChannel = null;
-    let pollTimer = null;
 
-    let rows = JSON.parse(localStorage.getItem(LOCAL_ROWS_KEY) || "null") || structuredClone(defaultRows);
-    let historyLogs = JSON.parse(localStorage.getItem(LOCAL_HIST_KEY) || "null") || [
-      { time_label: new Date().toLocaleString("vi-VN"), actor: "Hệ thống", action: "Khởi tạo dữ liệu mẫu" }
-    ];
+    function isAdmin() {
+      return Boolean(
+        currentProfile &&
+        (currentProfile.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
+        currentProfile.role === "admin" &&
+        currentProfile.approved === true
+      );
+    }
+
+    function canModifyRow(row) {
+      if (!currentProfile || !currentProfile.approved) return false;
+      if (isAdmin()) return true;
+      return (row.email || "").trim().toLowerCase() === (currentProfile.email || "").trim().toLowerCase();
+    }
 
     function setSyncStatus(mode, text) {
-      const pill = document.getElementById("syncPill");
-      const label = document.getElementById("syncText");
-      pill.className = "sync-pill " + mode;
-      label.innerText = text;
+      document.getElementById("syncPill").className = "sync-pill " + mode;
+      document.getElementById("syncText").innerText = text;
     }
 
-    function saveLocal() {
-      localStorage.setItem(LOCAL_ROWS_KEY, JSON.stringify(rows));
-      localStorage.setItem(LOCAL_HIST_KEY, JSON.stringify(historyLogs));
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById("authTabLogin").classList.toggle("active", mode === "login");
+      document.getElementById("authTabRegister").classList.toggle("active", mode === "register");
+      document.getElementById("regNameGroup").classList.toggle("hidden", mode !== "register");
+      document.getElementById("authSubmitBtn").innerText = mode === "login" ? "Đăng nhập" : "Tạo tài khoản";
+      document.getElementById("authMessage").innerHTML = "";
     }
 
-    async function pushHistory(action) {
-      const entry = {
-        time_label: new Date().toLocaleString("vi-VN"),
-        actor: supaCfg.actor || "Thành viên",
-        action
-      };
-      historyLogs = [entry, ...historyLogs].slice(0, 50);
-      saveLocal();
-      if (supaClient) {
-        await supaClient.from("maintenance_history").insert(entry);
-      }
+    function fillAdminCredentials() {
+      setAuthMode("login");
+      document.getElementById("authEmail").value = ADMIN_EMAIL;
+      document.getElementById("authPassword").value = ADMIN_PASS_HINT;
     }
 
-    async function fetchFromSupabase() {
-      if (!supaClient) return;
-      try {
-        const { data: items, error: err1 } = await supaClient
-          .from("maintenance_items")
-          .select("*")
-          .order("sort_order", { ascending: true });
-        if (err1) throw err1;
-        rows = items || [];
-
-        const { data: hists } = await supaClient
-          .from("maintenance_history")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(50);
-        if (hists) historyLogs = hists;
-
-        saveLocal();
-        renderAll();
-        setSyncStatus("live", "Supabase: Đang trực tuyến");
-      } catch (e) {
-        setSyncStatus("err", "Lỗi kết nối Supabase");
-      }
+    function showAuthMsg(text, isErr = true) {
+      document.getElementById("authMessage").innerHTML =
+        `<div class="${isErr ? "msg-error" : "msg-ok"}">${text}</div>`;
     }
 
-    function initSupabase() {
-      if (realtimeChannel && supaClient) {
-        supaClient.removeChannel(realtimeChannel);
-        realtimeChannel = null;
-      }
-      if (pollTimer) {
-        clearInterval(pollTimer);
-        pollTimer = null;
-      }
+    async function submitAuth() {
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const fullName = document.getElementById("authName").value.trim();
 
-      const hasConfig = Boolean(supaCfg.url && supaCfg.key && !supaCfg.key.endsWith("..."));
-      document.getElementById("localBanner").classList.toggle("hidden", hasConfig);
-
-      if (!hasConfig || !window.supabase) {
-        supaClient = null;
-        setSyncStatus("local", "Chế độ máy cục bộ");
+      if (!email || !password) {
+        showAuthMsg("Vui lòng nhập đầy đủ email và mật khẩu.", true);
         return;
       }
 
-      supaClient = window.supabase.createClient(supaCfg.url.trim(), supaCfg.key.trim());
-      setSyncStatus("live", "Supabase: Đang kết nối...");
-      fetchFromSupabase();
+      document.getElementById("authSubmitBtn").disabled = true;
+      try {
+        if (authMode === "login") {
+          const { error } = await supa.auth.signInWithPassword({ email, password });
+          if (error) {
+            // Nếu lần đầu đăng nhập đúng tài khoản Admin cố định nhưng chưa có user trên Auth, tự tạo tài khoản Admin này
+            if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASS_HINT) {
+              const { error: signUpErr } = await supa.auth.signUp({
+                email: ADMIN_EMAIL,
+                password: ADMIN_PASS_HINT,
+                options: { data: { full_name: "Quản trị viên" } }
+              });
+              if (signUpErr) throw error;
+              const { error: retryErr } = await supa.auth.signInWithPassword({
+                email: ADMIN_EMAIL,
+                password: ADMIN_PASS_HINT
+              });
+              if (retryErr) throw retryErr;
+            } else {
+              throw error;
+            }
+          }
+        } else {
+          const { data, error } = await regClient.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: fullName || email.split("@")[0] } }
+          });
+          if (error) throw error;
+          document.getElementById("authName").value = "";
+          document.getElementById("authPassword").value = "";
+          if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+            showAuthMsg("Đã tạo tài khoản Admin. Hãy chuyển sang tab Đăng nhập để vào hệ thống.", false);
+          } else if (data.session) {
+            showAuthMsg("Tạo tài khoản thành công. Tài khoản đang chờ Admin phê duyệt.", false);
+          } else {
+            showAuthMsg("Đã tạo tài khoản. Hãy chờ Admin phê duyệt trước khi đăng nhập sử dụng.", false);
+          }
+        }
+      } catch (e) {
+        showAuthMsg(e.message || "Xác thực thất bại.", true);
+      } finally {
+        document.getElementById("authSubmitBtn").disabled = false;
+      }
+    }
 
-      realtimeChannel = supaClient
-        .channel("maint-realtime-channel")
-        .on("postgres_changes", { event: "*", schema: "public", table: "maintenance_items" }, () => {
-          fetchFromSupabase();
-        })
-        .on("postgres_changes", { event: "*", schema: "public", table: "maintenance_history" }, () => {
-          fetchFromSupabase();
+    async function checkApprovalAgain() {
+      if (!currentUser) return;
+      await loadProfileAndEnter();
+    }
+
+    async function logoutUser() {
+      if (realtimeChannel) {
+        await supa.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+      await supa.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      currentTab = "overview";
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+      document.getElementById("pendingBox").classList.add("hidden");
+    }
+
+    async function loadProfileAndEnter() {
+      const { data: sessData } = await supa.auth.getSession();
+      currentUser = sessData?.session?.user || null;
+
+      if (!currentUser) {
+        document.getElementById("appShell").classList.add("hidden");
+        document.getElementById("authScreen").classList.remove("hidden");
+        return;
+      }
+
+      let { data: profile, error } = await supa
+        .from("user_profiles")
+        .select("*")
+        .eq("id", currentUser.id)
+        .single();
+
+      if (error || !profile) {
+        const isFixed = (currentUser.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        await supa.from("user_profiles").upsert({
+          id: currentUser.id,
+          email: currentUser.email,
+          full_name: currentUser.user_metadata?.full_name || currentUser.email.split("@")[0],
+          role: isFixed ? "admin" : "member",
+          approved: isFixed
+        });
+        const retry = await supa.from("user_profiles").select("*").eq("id", currentUser.id).single();
+        profile = retry.data;
+      }
+
+      if (!profile) {
+        showAuthMsg("Không tải được hồ sơ tài khoản.", true);
+        return;
+      }
+
+      // Đảm bảo chỉ email Adminqlbt@gmail.com mới giữ quyền admin
+      if ((profile.email || "").toLowerCase() !== ADMIN_EMAIL.toLowerCase() && profile.role === "admin") {
+        profile.role = "member";
+      }
+
+      currentProfile = profile;
+
+      if (!profile.approved) {
+        document.getElementById("authScreen").classList.remove("hidden");
+        document.getElementById("appShell").classList.add("hidden");
+        document.getElementById("pendingBox").classList.remove("hidden");
+        showAuthMsg(`Tài khoản (${profile.email}) đang chờ Admin phê duyệt.`, true);
+        return;
+      }
+
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      document.getElementById("pendingBox").classList.add("hidden");
+
+      applyTranslations();
+      updateUserHeader();
+      setupRealtime();
+      await fetchAllData();
+      if (isAdmin()) {
+        await loadUsersForAdmin();
+      }
+    }
+
+    function updateUserHeader() {
+      const displayName = currentProfile.full_name || currentProfile.email;
+      document.getElementById("actorNameDisplay").innerText = displayName;
+      const badge = document.getElementById("roleBadge");
+      if (isAdmin()) {
+        badge.innerText = "ADMIN";
+        badge.className = "badge badge-admin";
+        document.getElementById("permHint").innerText =
+          "Bạn đang đăng nhập tài khoản Admin duy nhất: toàn quyền quản lý công việc và phê duyệt tài khoản.";
+      } else {
+        badge.innerText = `MEMBER (${currentProfile.email})`;
+        badge.className = "badge badge-ok";
+        document.getElementById("permHint").innerText =
+          `Bạn chỉ có thể sửa/xóa các công việc có email phụ trách là ${currentProfile.email}.`;
+      }
+    }
+
+    function openNameModal() {
+      document.getElementById("nameInput").value = currentProfile?.full_name || "";
+      document.getElementById("nameModal").classList.add("open");
+    }
+
+    async function saveNameOnly() {
+      const newName = document.getElementById("nameInput").value.trim();
+      document.getElementById("nameModal").classList.remove("open");
+      if (!newName || !currentProfile) return;
+
+      const { error } = await supa
+        .from("user_profiles")
+        .update({ full_name: newName })
+        .eq("id", currentProfile.id);
+
+      if (!error) {
+        currentProfile.full_name = newName;
+        updateUserHeader();
+      }
+    }
+
+    function setupRealtime() {
+      if (realtimeChannel) {
+        supa.removeChannel(realtimeChannel);
+      }
+      realtimeChannel = supa
+        .channel("maint-auth-realtime")
+        .on("postgres_changes", { event: "*", schema: "public", table: "maintenance_items" }, () => fetchAllData())
+        .on("postgres_changes", { event: "*", schema: "public", table: "maintenance_history" }, () => fetchAllData())
+        .on("postgres_changes", { event: "*", schema: "public", table: "user_profiles" }, () => {
+          if (isAdmin()) loadUsersForAdmin();
         })
         .subscribe((status) => {
-          if (status === "SUBSCRIBED") {
-            setSyncStatus("live", "Supabase: Đang trực tuyến");
-          }
+          if (status === "SUBSCRIBED") setSyncStatus("live", "Supabase: Đang trực tuyến");
         });
+    }
 
-      pollTimer = setInterval(() => {
-        fetchFromSupabase();
-      }, 4000);
+    async function fetchAllData() {
+      setSyncStatus("live", "Supabase: Đang đồng bộ...");
+      const [itemsRes, histRes] = await Promise.all([
+        supa.from("maintenance_items").select("*").order("sort_order", { ascending: true }),
+        supa.from("maintenance_history").select("*").order("created_at", { ascending: false }).limit(50)
+      ]);
+      if (itemsRes.error || histRes.error) {
+        setSyncStatus("err", "Lỗi đồng bộ dữ liệu");
+        return;
+      }
+      rows = itemsRes.data || [];
+      historyLogs = histRes.data || [];
+      setSyncStatus("live", "Supabase: Đang trực tuyến");
+      renderAll();
+    }
+
+    async function pushHistory(action) {
+      const actor = currentProfile?.full_name || currentProfile?.email || "Thành viên";
+      await supa.from("maintenance_history").insert({
+        time_label: new Date().toLocaleString("vi-VN"),
+        actor,
+        action
+      });
     }
 
     function addDays(dateStr, days) {
@@ -959,28 +1188,31 @@
     function applyTranslations() {
       const t = i18n[lang];
       document.getElementById("langSelect").value = lang;
-      document.getElementById("actorNameDisplay").innerText = supaCfg.actor || "Thành viên";
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const key = el.getAttribute("data-i18n");
-        if (!t[key]) return;
-        if (key === "supaNotice") el.innerHTML = t[key];
-        else el.innerText = t[key];
+        if (t[key]) el.innerText = t[key];
       });
       renderTabs();
     }
 
     function renderTabs() {
       const t = i18n[lang];
+      const tabs = [...t.tabs];
+      if (isAdmin()) {
+        tabs.splice(5, 0, { id: "admin", label: "Phê duyệt TK" });
+      }
       const nav = document.getElementById("navTabs");
-      nav.innerHTML = t.tabs.map(tab =>
+      nav.innerHTML = tabs.map(tab =>
         `<div class="nav-tab ${currentTab === tab.id ? "active" : ""}" onclick="switchTab('${tab.id}')">${tab.label}</div>`
       ).join("");
     }
 
     function switchTab(tabId) {
+      if (tabId === "admin" && !isAdmin()) return;
       currentTab = tabId;
       renderTabs();
       document.querySelectorAll(".tab-section").forEach(s => s.classList.add("hidden"));
+
       if (tabId === "overview") {
         document.getElementById("tab-overview").classList.remove("hidden");
       } else if (["logs", "schedule", "equipment"].includes(tabId)) {
@@ -989,20 +1221,24 @@
         document.getElementById("excelSectionTitle").innerText = tabObj ? tabObj.label : "";
       } else if (tabId === "staff") {
         document.getElementById("tab-staff").classList.remove("hidden");
+      } else if (tabId === "admin") {
+        document.getElementById("tab-admin").classList.remove("hidden");
+        loadUsersForAdmin();
       } else if (tabId === "history") {
         document.getElementById("tab-history").classList.remove("hidden");
       } else {
         document.getElementById("tab-simple").classList.remove("hidden");
         const tabObj = i18n[lang].tabs.find(x => x.id === tabId);
         document.getElementById("simpleTitle").innerText = tabObj ? tabObj.label : "";
-        document.getElementById("simpleContent").innerHTML = `<p>${i18n[lang].overviewSub} (${rows.length} ${i18n[lang].kpiTotal.toLowerCase()}).</p>`;
+        document.getElementById("simpleContent").innerHTML =
+          `<p>Email: <strong>${currentProfile.email}</strong> · Vai trò: <strong>${isAdmin() ? "ADMIN" : "MEMBER"}</strong> · Tổng số bản ghi: <strong>${rows.length}</strong>.</p>`;
       }
       renderAll();
     }
 
     function sendEmailForRow(idx) {
       const r = rows[idx];
-      if (!r.email) {
+      if (!r || !r.email) {
         alert("Chưa có email nhân viên!");
         return;
       }
@@ -1089,22 +1325,25 @@
         const matchStatus = filter === "all" || st.key === filter;
         if (!matchText || !matchStatus) return;
 
+        const editable = canModifyRow(r);
+        const edAttr = editable ? 'contenteditable="true"' : "";
+
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td>${idx + 1}</td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'code', this.innerText)">${r.code}</td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'name', this.innerText)">${r.name}</td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'area', this.innerText)">${r.area}</td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'content', this.innerText)">${r.content}</td>
-          <td><input type="date" value="${r.last_date || ""}" onchange="updateField(${idx}, 'last_date', this.value)" style="border:none;background:transparent;font:inherit;" /></td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'cycle', this.innerText)">${r.cycle}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'code', this.innerText)">${r.code}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'name', this.innerText)">${r.name}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'area', this.innerText)">${r.area}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'content', this.innerText)">${r.content}</td>
+          <td><input type="date" value="${r.last_date || ""}" ${editable ? "" : "disabled"} onchange="updateField(${idx}, 'last_date', this.value)" style="border:none;background:transparent;font:inherit;" /></td>
+          <td ${edAttr} onblur="updateField(${idx}, 'cycle', this.innerText)">${r.cycle}</td>
           <td>${nextDate}</td>
           <td><span class="badge ${st.cls}">${st.label}</span></td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'owner', this.innerText)">${r.owner}</td>
-          <td contenteditable="true" onblur="updateField(${idx}, 'email', this.innerText)">${r.email}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'owner', this.innerText)">${r.owner}</td>
+          <td ${isAdmin() ? 'contenteditable="true"' : ""} onblur="updateField(${idx}, 'email', this.innerText)">${r.email}</td>
           <td style="white-space:nowrap;">
             <button class="btn" style="padding:4px 8px;font-size:12px;" onclick="sendEmailForRow(${idx})">✉️</button>
-            <button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deleteRow(${idx})">✕</button>
+            ${editable ? `<button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deleteRow(${idx})">✕</button>` : `<span style="color:var(--muted);font-size:11px;">Chỉ xem</span>`}
           </td>
         `;
         tbody.appendChild(tr);
@@ -1141,132 +1380,159 @@
     }
 
     async function updateField(idx, field, val) {
-      const cleanVal = field === "cycle" ? (parseInt(val, 10) || 30) : val.trim();
-      if (rows[idx][field] === cleanVal) return;
-      rows[idx][field] = cleanVal;
-      rows[idx].updated_at = new Date().toISOString();
-      saveLocal();
-      renderAll();
+      const target = rows[idx];
+      if (!target || !canModifyRow(target)) return;
+      if (field === "email" && !isAdmin()) return;
 
-      if (supaClient && rows[idx].id && !String(rows[idx].id).startsWith("demo-")) {
-        await supaClient.from("maintenance_items").update({ [field]: cleanVal, updated_at: new Date().toISOString() }).eq("id", rows[idx].id);
-      } else if (supaClient) {
-        const { data } = await supaClient.from("maintenance_items").insert({
-          code: rows[idx].code, name: rows[idx].name, area: rows[idx].area, content: rows[idx].content,
-          last_date: rows[idx].last_date, cycle: rows[idx].cycle, owner: rows[idx].owner, email: rows[idx].email,
-          done: rows[idx].done, sort_order: idx + 1
-        }).select().single();
-        if (data) rows[idx] = data;
+      const cleanVal = field === "cycle" ? (parseInt(val, 10) || 30) : val.trim();
+      if (target[field] === cleanVal) return;
+
+      const { error } = await supa
+        .from("maintenance_items")
+        .update({ [field]: cleanVal, updated_at: new Date().toISOString() })
+        .eq("id", target.id);
+
+      if (error) {
+        alert("Không thể cập nhật: " + error.message);
+        await fetchAllData();
+        return;
       }
-      await pushHistory(`Sửa ${rows[idx].code} (${field})`);
+
+      target[field] = cleanVal;
+      await pushHistory(`Sửa ${target.code} (${field})`);
+      await fetchAllData();
     }
 
     async function deleteRow(idx) {
-      const removed = rows[idx];
-      rows.splice(idx, 1);
-      saveLocal();
-      renderAll();
+      const target = rows[idx];
+      if (!target || !canModifyRow(target)) return;
 
-      if (supaClient && removed && removed.id && !String(removed.id).startsWith("demo-")) {
-        await supaClient.from("maintenance_items").delete().eq("id", removed.id);
+      const { error } = await supa.from("maintenance_items").delete().eq("id", target.id);
+      if (error) {
+        alert("Không thể xóa: " + error.message);
+        return;
       }
-      await pushHistory(`Xóa thiết bị ${removed ? removed.code : ""}`);
+
+      await pushHistory(`Xóa thiết bị ${target.code}`);
+      await fetchAllData();
     }
 
     function openTaskModal() {
       document.getElementById("mLastDate").value = new Date().toISOString().split("T")[0];
+      const emailInput = document.getElementById("mEmail");
+      const ownerInput = document.getElementById("mOwner");
+      if (!isAdmin()) {
+        emailInput.value = currentProfile.email;
+        emailInput.readOnly = true;
+        if (!ownerInput.value) ownerInput.value = currentProfile.full_name || "";
+      } else {
+        emailInput.value = "";
+        emailInput.readOnly = false;
+      }
       document.getElementById("taskModal").classList.add("open");
     }
+
     function closeTaskModal() {
       document.getElementById("taskModal").classList.remove("open");
     }
+
     async function saveTaskModal() {
+      const assignedEmail = isAdmin()
+        ? (document.getElementById("mEmail").value.trim() || currentProfile.email)
+        : currentProfile.email;
+
       const payload = {
-        code: document.getElementById("mCode").value || `MAY-00${rows.length + 1}`,
-        name: document.getElementById("mName").value || "Thiết bị mới",
-        area: document.getElementById("mArea").value || "Xưởng A",
+        code: document.getElementById("mCode").value.trim() || `MAY-00${rows.length + 1}`,
+        name: document.getElementById("mName").value.trim() || "Thiết bị mới",
+        area: document.getElementById("mArea").value.trim() || "Xưởng A",
         last_date: document.getElementById("mLastDate").value,
         cycle: parseInt(document.getElementById("mCycle").value, 10) || 30,
-        owner: document.getElementById("mOwner").value || "Nhân viên",
-        email: document.getElementById("mEmail").value || "",
-        content: document.getElementById("mContent").value || "",
+        owner: document.getElementById("mOwner").value.trim() || (currentProfile.full_name || "Nhân viên"),
+        email: assignedEmail,
+        content: document.getElementById("mContent").value.trim() || "",
         done: false,
         sort_order: rows.length + 1
       };
+
       closeTaskModal();
-
-      if (supaClient) {
-        const { data } = await supaClient.from("maintenance_items").insert(payload).select().single();
-        if (data) rows.push(data);
-        else rows.push(payload);
-      } else {
-        rows.push(payload);
+      const { error } = await supa.from("maintenance_items").insert(payload);
+      if (error) {
+        alert("Không thể tạo công việc: " + error.message);
+        return;
       }
-      saveLocal();
-      await pushHistory(`Thêm thiết bị ${payload.code}`);
-      renderAll();
+
+      await pushHistory(`Thêm thiết bị ${payload.code} (${assignedEmail})`);
+      await fetchAllData();
     }
 
-    function openSupaModal() {
-      document.getElementById("sActor").value = supaCfg.actor || "Thành viên";
-      document.getElementById("sUrl").value = supaCfg.url || DEFAULT_SUPA_URL;
-      document.getElementById("sKey").value = supaCfg.key || DEFAULT_SUPA_KEY;
-      document.getElementById("supaModal").classList.add("open");
-    }
-    function closeSupaModal() {
-      document.getElementById("supaModal").classList.remove("open");
-    }
-    async function applySupaConnection(actorVal, urlVal, keyVal) {
-      supaCfg = {
-        actor: (actorVal || "Thành viên").trim(),
-        url: (urlVal || DEFAULT_SUPA_URL).trim(),
-        key: (keyVal || DEFAULT_SUPA_KEY).trim()
-      };
-      localStorage.setItem(SUPA_CFG_KEY, JSON.stringify(supaCfg));
-      document.getElementById("actorNameDisplay").innerText = supaCfg.actor;
-      initSupabase();
-
-      if (supaClient) {
-        const { data } = await supaClient.from("maintenance_items").select("id").limit(1);
-        if (!data || data.length === 0) {
-          const cleanSeed = defaultRows.map(({ id, ...rest }) => rest);
-          await supaClient.from("maintenance_items").insert(cleanSeed);
-          await pushHistory("Đồng bộ dữ liệu mẫu ban đầu lên Supabase");
-          await fetchFromSupabase();
-        }
-      }
-    }
-    async function quickConnectSupabase() {
-      await applySupaConnection(supaCfg.actor, supaCfg.url, supaCfg.key);
-      if (!supaClient) {
-        openSupaModal();
-      }
-    }
-    async function saveSupaConfig() {
-      const actorVal = document.getElementById("sActor").value;
-      const urlVal = document.getElementById("sUrl").value;
-      const keyVal = document.getElementById("sKey").value;
-      closeSupaModal();
-      await applySupaConnection(actorVal, urlVal, keyVal);
-    }
-    function disableSupa() {
-      supaCfg.url = "";
-      supaCfg.key = "";
-      localStorage.setItem(SUPA_CFG_KEY, JSON.stringify(supaCfg));
-      closeSupaModal();
-      initSupabase();
+    // --- ADMIN PHÊ DUYỆT TÀI KHOẢN ---
+    async function loadUsersForAdmin() {
+      if (!isAdmin()) return;
+      const { data, error } = await supa
+        .from("user_profiles")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) return;
+      adminUsers = data || [];
+      renderAdminUsers();
     }
 
-    async function resetDemo() {
-      rows = structuredClone(defaultRows);
-      saveLocal();
-      if (supaClient) {
-        await supaClient.from("maintenance_items").delete().neq("code", "");
-        const cleanSeed = defaultRows.map(({ id, ...rest }) => rest);
-        await supaClient.from("maintenance_items").insert(cleanSeed);
+    function renderAdminUsers() {
+      const tbody = document.getElementById("adminUsersBody");
+      tbody.innerHTML = adminUsers.map(u => {
+        const isFixedAdminRow = (u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        return `
+          <tr>
+            <td><strong>${u.full_name || "-"}</strong></td>
+            <td>${u.email}</td>
+            <td>
+              <span class="badge ${isFixedAdminRow ? "badge-admin" : "badge-ok"}">
+                ${isFixedAdminRow ? "admin" : "member"}
+              </span>
+            </td>
+            <td>
+              <span class="badge ${u.approved ? "badge-ok" : "badge-warn"}">
+                ${u.approved ? "Đã duyệt" : "Chờ duyệt"}
+              </span>
+            </td>
+            <td style="white-space:nowrap;">
+              ${isFixedAdminRow
+                ? `<span style="color:var(--muted);font-size:12px;">Admin cố định</span>`
+                : (u.approved
+                    ? `<button class="btn" style="padding:4px 10px;font-size:12px;" onclick="toggleApproval('${u.id}', false)">Thu hồi duyệt</button>`
+                    : `<button class="btn btn-success" style="padding:4px 10px;font-size:12px;" onclick="toggleApproval('${u.id}', true)">Duyệt</button>`)
+              }
+              ${!isFixedAdminRow
+                ? `<button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deleteUserProfile('${u.id}', '${u.email}')">✕</button>`
+                : ""
+              }
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function toggleApproval(userId, approved) {
+      if (!isAdmin()) return;
+      const { error } = await supa.from("user_profiles").update({ approved }).eq("id", userId);
+      if (error) {
+        alert("Lỗi cập nhật duyệt: " + error.message);
+        return;
       }
-      await pushHistory("Khôi phục dữ liệu mẫu");
-      renderAll();
+      await pushHistory(`${approved ? "Duyệt" : "Thu hồi duyệt"} tài khoản (${userId})`);
+      await loadUsersForAdmin();
+    }
+
+    async function deleteUserProfile(userId, email) {
+      if (!isAdmin()) return;
+      if ((email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()) return;
+      const { error } = await supa.from("user_profiles").delete().eq("id", userId);
+      if (error) {
+        alert("Lỗi xóa hồ sơ: " + error.message);
+        return;
+      }
+      await pushHistory(`Xóa hồ sơ người dùng ${email}`);
+      await loadUsersForAdmin();
     }
 
     function exportCSV() {
@@ -1294,6 +1560,7 @@
         for (let i = 1; i < lines.length; i++) {
           const cols = lines[i].split(",").map(c => c.replace(/^"|"$/g, "").trim());
           if (cols.length >= 2) {
+            const rowEmail = isAdmin() ? (cols[8] || currentProfile.email) : currentProfile.email;
             imported.push({
               code: cols[0] || `MAY-${i}`,
               name: cols[1] || "",
@@ -1301,22 +1568,24 @@
               content: cols[3] || "",
               last_date: cols[4] || "",
               cycle: parseInt(cols[5], 10) || 30,
-              owner: cols[7] || "",
-              email: cols[8] || "",
+              owner: cols[7] || (currentProfile.full_name || ""),
+              email: rowEmail,
               done: false,
               sort_order: i
             });
           }
         }
         if (imported.length) {
-          rows = imported;
-          saveLocal();
-          if (supaClient) {
-            await supaClient.from("maintenance_items").delete().neq("code", "");
-            await supaClient.from("maintenance_items").insert(imported);
+          if (isAdmin()) {
+            await supa.from("maintenance_items").delete().neq("code", "");
+          }
+          const { error } = await supa.from("maintenance_items").insert(imported);
+          if (error) {
+            alert("Lỗi nhập CSV: " + error.message);
+            return;
           }
           await pushHistory(`Nhập ${imported.length} dòng từ CSV`);
-          renderAll();
+          await fetchAllData();
         }
       };
       reader.readAsText(file, "UTF-8");
@@ -1330,9 +1599,11 @@
       renderHistory();
     }
 
-    applyTranslations();
-    renderAll();
-    initSupabase();
+    supa.auth.onAuthStateChange(() => {
+      loadProfileAndEnter();
+    });
+
+    loadProfileAndEnter();
   </script>
 </body>
 </html>
