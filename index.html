@@ -357,11 +357,12 @@
   <main class="main">
     <div id="localBanner" class="notice-box">
       <span data-i18n="supaNotice">
-        ⚡ Project URL và Publishable Key đã điền sẵn. Bấm <strong>Lưu &amp; Kết nối ngay</strong> để bật đồng bộ Realtime.
+        ⚡ Project URL và Publishable Key đã được cấu hình sẵn. Bấm <strong>Lưu &amp; Kết nối ngay</strong> để đồng bộ dữ liệu với Supabase.
       </span>
       <button class="btn btn-primary" onclick="quickConnectSupabase()">⚡ Lưu &amp; Kết nối ngay</button>
     </div>
 
+    <!-- TỔNG QUAN -->
     <section id="tab-overview" class="tab-section">
       <div class="page-header">
         <div>
@@ -429,6 +430,7 @@
       </div>
     </section>
 
+    <!-- BẢNG EXCEL CHÍNH -->
     <section id="tab-excel" class="tab-section hidden">
       <div class="page-header">
         <div>
@@ -480,6 +482,7 @@
       </div>
     </section>
 
+    <!-- NHÂN VIÊN -->
     <section id="tab-staff" class="tab-section hidden">
       <div class="page-header">
         <div>
@@ -504,6 +507,7 @@
       </div>
     </section>
 
+    <!-- LỊCH SỬ THAY ĐỔI -->
     <section id="tab-history" class="tab-section hidden">
       <div class="page-header">
         <div>
@@ -516,6 +520,7 @@
       </div>
     </section>
 
+    <!-- BÁO CÁO / TÀI KHOẢN -->
     <section id="tab-simple" class="tab-section hidden">
       <div class="page-header">
         <div>
@@ -527,6 +532,7 @@
     </section>
   </main>
 
+  <!-- MODAL THÊM CÔNG VIỆC -->
   <div class="modal-backdrop" id="taskModal">
     <div class="modal">
       <h3 data-i18n="modalTitle">Thêm thiết bị / Công việc bảo trì</h3>
@@ -571,11 +577,12 @@
     </div>
   </div>
 
+  <!-- MODAL CẤU HÌNH SUPABASE -->
   <div class="modal-backdrop" id="supaModal">
     <div class="modal">
       <h3>⚡ Cấu hình đồng bộ Supabase Realtime</h3>
       <p style="font-size:12px;color:var(--muted);margin-top:0;">
-        Project URL và Publishable Key đã điền sẵn. Bạn chỉ cần bấm <strong>Lưu &amp; Kết nối</strong>.
+        Project URL và Publishable Key đã được điền sẵn. Bạn có thể chỉnh tên người thao tác rồi bấm <strong>Lưu &amp; Kết nối</strong>.
       </p>
       <div class="form-grid">
         <div class="form-group full">
@@ -608,7 +615,7 @@
         appTitle: "QUẢN LÝ BẢO TRÌ THIẾT BỊ",
         supaConfigBtn: "⚡ Cấu hình Supabase",
         resetBtn: "Khôi phục mẫu",
-        supaNotice: "⚡ Project URL và Publishable Key đã điền sẵn. Bấm <strong>Lưu &amp; Kết nối ngay</strong> để bật đồng bộ Realtime.",
+        supaNotice: "⚡ Project URL và Publishable Key đã được cấu hình sẵn. Bấm <strong>Lưu &amp; Kết nối ngay</strong> để đồng bộ dữ liệu với Supabase.",
         tabs: [
           { id: "overview", label: "Tổng quan" },
           { id: "logs", label: "Nhật ký bảo trì" },
@@ -673,7 +680,7 @@
         appTitle: "EQUIPMENT MAINTENANCE SYSTEM",
         supaConfigBtn: "⚡ Supabase Config",
         resetBtn: "Reset Demo",
-        supaNotice: "⚡ Project URL and Publishable Key are pre-filled. Click <strong>Save &amp; Connect Now</strong> to start Realtime sync.",
+        supaNotice: "⚡ Project URL and Publishable Key are pre-configured. Click <strong>Save &amp; Connect Now</strong> to sync with Supabase.",
         tabs: [
           { id: "overview", label: "Overview" },
           { id: "logs", label: "Maintenance Logs" },
@@ -738,7 +745,7 @@
         appTitle: "设备维护管理系统",
         supaConfigBtn: "⚡ Supabase 设置",
         resetBtn: "恢复默认",
-        supaNotice: "⚡ Project URL 和 Publishable Key 已预填。点击 <strong>立即保存并连接</strong> 即可启用实时同步。",
+        supaNotice: "⚡ Project URL 和 Publishable Key 已预填。点击 <strong>立即保存并连接</strong> 即可与 Supabase 同步。",
         tabs: [
           { id: "overview", label: "总览" },
           { id: "logs", label: "维护日志" },
@@ -801,7 +808,7 @@
       }
     };
 
-    const SUPA_CFG_KEY = "maint_supa_cfg_v1";
+    const SUPA_CFG_KEY = "maint_supa_cfg_v2";
     const LOCAL_ROWS_KEY = "maint_supa_rows_v1";
     const LOCAL_HIST_KEY = "maint_supa_hist_v1";
 
@@ -1006,3 +1013,326 @@
         .replace("{code}", r.code)
         .replace("{name}", r.name)
         .replace("{area}", r.area)
+        .replace("{content}", r.content)
+        .replace("{nextDate}", nextDate);
+      window.location.href = `mailto:${r.email}?subject=${subject}&body=${encodeURIComponent(bodyText)}`;
+    }
+
+    function sendBulkEmail() {
+      const dueRows = rows.map((r, i) => ({ r, i, st: getStatus(addDays(r.last_date, r.cycle)) }))
+        .filter(x => (x.st.key === "soon" || x.st.key === "late") && x.r.email);
+      if (!dueRows.length) {
+        alert("Không có thiết bị nào sắp đến hạn / quá hạn có email!");
+        return;
+      }
+      const emails = [...new Set(dueRows.map(x => x.r.email))].join(",");
+      const listText = dueRows.map(x => `- ${x.r.code} (${x.r.name}): ${addDays(x.r.last_date, x.r.cycle)} [${x.r.owner}]`).join("\n");
+      const subject = encodeURIComponent(i18n[lang].mailSubject + " (" + dueRows.length + ")");
+      const body = encodeURIComponent(listText);
+      window.location.href = `mailto:${emails}?subject=${subject}&body=${body}`;
+    }
+
+    function renderOverview() {
+      let ok = 0, due = 0, done = 0;
+      const upcomingBody = document.getElementById("overviewUpcoming");
+      const feed = document.getElementById("overviewFeed");
+      upcomingBody.innerHTML = "";
+      feed.innerHTML = "";
+
+      rows.forEach((r, idx) => {
+        const nextDate = addDays(r.last_date, r.cycle);
+        const st = getStatus(nextDate);
+        if (st.key === "ok") ok++; else due++;
+        if (r.done) done++;
+
+        if (idx < 5) {
+          upcomingBody.innerHTML += `
+            <tr>
+              <td><strong>${r.code}</strong><br><span style="color:var(--muted);font-size:12px;">${r.name}</span></td>
+              <td>${r.content}</td>
+              <td>${nextDate}</td>
+              <td><span class="badge ${st.cls}">${st.label}</span></td>
+              <td><button class="btn" style="padding:4px 8px;font-size:12px;" onclick="sendEmailForRow(${idx})">✉️ ${i18n[lang].sendMail}</button></td>
+            </tr>
+          `;
+        }
+      });
+
+      historyLogs.slice(0, 5).forEach(h => {
+        feed.innerHTML += `
+          <div class="feed-item">
+            <div class="feed-dot"></div>
+            <div>
+              <div class="feed-title">${h.action}</div>
+              <div class="feed-sub">${h.actor} · ${h.time_label}</div>
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById("kpi-total").innerText = rows.length;
+      document.getElementById("kpi-ok").innerText = ok;
+      document.getElementById("kpi-due").innerText = due;
+      document.getElementById("kpi-done").innerText = done;
+    }
+
+    function renderExcelTable() {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const filter = document.getElementById("statusFilter").value;
+      const tbody = document.getElementById("excelBody");
+      tbody.innerHTML = "";
+
+      rows.forEach((r, idx) => {
+        const nextDate = addDays(r.last_date, r.cycle);
+        const st = getStatus(nextDate);
+        const matchText = [r.code, r.name, r.area, r.content, r.owner, r.email].join(" ").toLowerCase().includes(q);
+        const matchStatus = filter === "all" || st.key === filter;
+        if (!matchText || !matchStatus) return;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'code', this.innerText)">${r.code}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'name', this.innerText)">${r.name}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'area', this.innerText)">${r.area}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'content', this.innerText)">${r.content}</td>
+          <td><input type="date" value="${r.last_date || ""}" onchange="updateField(${idx}, 'last_date', this.value)" style="border:none;background:transparent;font:inherit;" /></td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'cycle', this.innerText)">${r.cycle}</td>
+          <td>${nextDate}</td>
+          <td><span class="badge ${st.cls}">${st.label}</span></td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'owner', this.innerText)">${r.owner}</td>
+          <td contenteditable="true" onblur="updateField(${idx}, 'email', this.innerText)">${r.email}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn" style="padding:4px 8px;font-size:12px;" onclick="sendEmailForRow(${idx})">✉️</button>
+            <button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deleteRow(${idx})">✕</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderStaff() {
+      const map = {};
+      rows.forEach((r, idx) => {
+        const key = r.owner || "N/A";
+        if (!map[key]) map[key] = { owner: key, email: r.email, count: 0, firstIdx: idx };
+        map[key].count++;
+      });
+      document.getElementById("staffBody").innerHTML = Object.values(map).map(s => `
+        <tr>
+          <td><strong>${s.owner}</strong></td>
+          <td>${s.email || "-"}</td>
+          <td>${s.count}</td>
+          <td><button class="btn" style="padding:4px 10px;font-size:12px;" onclick="sendEmailForRow(${s.firstIdx})">✉️ ${i18n[lang].sendMail}</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderHistory() {
+      document.getElementById("historyList").innerHTML = historyLogs.map(h => `
+        <div class="feed-item">
+          <div class="feed-dot"></div>
+          <div>
+            <div class="feed-title">${h.action}</div>
+            <div class="feed-sub">${h.actor} · ${h.time_label}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function updateField(idx, field, val) {
+      const cleanVal = field === "cycle" ? (parseInt(val, 10) || 30) : val.trim();
+      if (rows[idx][field] === cleanVal) return;
+      rows[idx][field] = cleanVal;
+      rows[idx].updated_at = new Date().toISOString();
+      saveLocal();
+      renderAll();
+
+      if (supaClient && rows[idx].id && !String(rows[idx].id).startsWith("demo-")) {
+        await supaClient.from("maintenance_items").update({ [field]: cleanVal, updated_at: new Date().toISOString() }).eq("id", rows[idx].id);
+      } else if (supaClient) {
+        const { data } = await supaClient.from("maintenance_items").insert({
+          code: rows[idx].code, name: rows[idx].name, area: rows[idx].area, content: rows[idx].content,
+          last_date: rows[idx].last_date, cycle: rows[idx].cycle, owner: rows[idx].owner, email: rows[idx].email,
+          done: rows[idx].done, sort_order: idx + 1
+        }).select().single();
+        if (data) rows[idx] = data;
+      }
+      await pushHistory(`Sửa ${rows[idx].code} (${field})`);
+    }
+
+    async function deleteRow(idx) {
+      const removed = rows[idx];
+      rows.splice(idx, 1);
+      saveLocal();
+      renderAll();
+
+      if (supaClient && removed && removed.id && !String(removed.id).startsWith("demo-")) {
+        await supaClient.from("maintenance_items").delete().eq("id", removed.id);
+      }
+      await pushHistory(`Xóa thiết bị ${removed ? removed.code : ""}`);
+    }
+
+    function openTaskModal() {
+      document.getElementById("mLastDate").value = new Date().toISOString().split("T")[0];
+      document.getElementById("taskModal").classList.add("open");
+    }
+    function closeTaskModal() {
+      document.getElementById("taskModal").classList.remove("open");
+    }
+    async function saveTaskModal() {
+      const payload = {
+        code: document.getElementById("mCode").value || `MAY-00${rows.length + 1}`,
+        name: document.getElementById("mName").value || "Thiết bị mới",
+        area: document.getElementById("mArea").value || "Xưởng A",
+        last_date: document.getElementById("mLastDate").value,
+        cycle: parseInt(document.getElementById("mCycle").value, 10) || 30,
+        owner: document.getElementById("mOwner").value || "Nhân viên",
+        email: document.getElementById("mEmail").value || "",
+        content: document.getElementById("mContent").value || "",
+        done: false,
+        sort_order: rows.length + 1
+      };
+      closeTaskModal();
+
+      if (supaClient) {
+        const { data } = await supaClient.from("maintenance_items").insert(payload).select().single();
+        if (data) rows.push(data);
+        else rows.push(payload);
+      } else {
+        rows.push(payload);
+      }
+      saveLocal();
+      await pushHistory(`Thêm thiết bị ${payload.code}`);
+      renderAll();
+    }
+
+    function openSupaModal() {
+      document.getElementById("sActor").value = supaCfg.actor || "Thành viên";
+      document.getElementById("sUrl").value = supaCfg.url || DEFAULT_SUPA_URL;
+      document.getElementById("sKey").value = supaCfg.key || DEFAULT_SUPA_KEY;
+      document.getElementById("supaModal").classList.add("open");
+    }
+    function closeSupaModal() {
+      document.getElementById("supaModal").classList.remove("open");
+    }
+    async function applySupaConnection(actorVal, urlVal, keyVal) {
+      supaCfg = {
+        actor: (actorVal || "Thành viên").trim(),
+        url: (urlVal || DEFAULT_SUPA_URL).trim(),
+        key: (keyVal || DEFAULT_SUPA_KEY).trim()
+      };
+      localStorage.setItem(SUPA_CFG_KEY, JSON.stringify(supaCfg));
+      document.getElementById("actorNameDisplay").innerText = supaCfg.actor;
+      initSupabase();
+
+      if (supaClient) {
+        const { data } = await supaClient.from("maintenance_items").select("id").limit(1);
+        if (!data || data.length === 0) {
+          const cleanSeed = defaultRows.map(({ id, ...rest }) => rest);
+          await supaClient.from("maintenance_items").insert(cleanSeed);
+          await pushHistory("Đồng bộ dữ liệu mẫu ban đầu lên Supabase");
+          await fetchFromSupabase();
+        }
+      }
+    }
+    async function quickConnectSupabase() {
+      await applySupaConnection(supaCfg.actor, supaCfg.url, supaCfg.key);
+      if (!supaClient) {
+        openSupaModal();
+      }
+    }
+    async function saveSupaConfig() {
+      const actorVal = document.getElementById("sActor").value;
+      const urlVal = document.getElementById("sUrl").value;
+      const keyVal = document.getElementById("sKey").value;
+      closeSupaModal();
+      await applySupaConnection(actorVal, urlVal, keyVal);
+    }
+    function disableSupa() {
+      supaCfg.url = "";
+      supaCfg.key = "";
+      localStorage.setItem(SUPA_CFG_KEY, JSON.stringify(supaCfg));
+      closeSupaModal();
+      initSupabase();
+    }
+
+    async function resetDemo() {
+      rows = structuredClone(defaultRows);
+      saveLocal();
+      if (supaClient) {
+        await supaClient.from("maintenance_items").delete().neq("code", "");
+        const cleanSeed = defaultRows.map(({ id, ...rest }) => rest);
+        await supaClient.from("maintenance_items").insert(cleanSeed);
+      }
+      await pushHistory("Khôi phục dữ liệu mẫu");
+      renderAll();
+    }
+
+    function exportCSV() {
+      const headers = ["Ma TB", "Ten thiet bi", "Khu vuc", "Noi dung", "Ngay gan nhat", "Chu ky", "Ngay du kien", "Nhan vien", "Email"];
+      const lines = [headers.join(",")];
+      rows.forEach(r => {
+        const vals = [r.code, r.name, r.area, r.content, r.last_date, r.cycle, addDays(r.last_date, r.cycle), r.owner, r.email]
+          .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
+        lines.push(vals.join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "quan_ly_bao_tri.csv";
+      a.click();
+    }
+
+    async function importCSV(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
+        const imported = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(",").map(c => c.replace(/^"|"$/g, "").trim());
+          if (cols.length >= 2) {
+            imported.push({
+              code: cols[0] || `MAY-${i}`,
+              name: cols[1] || "",
+              area: cols[2] || "",
+              content: cols[3] || "",
+              last_date: cols[4] || "",
+              cycle: parseInt(cols[5], 10) || 30,
+              owner: cols[7] || "",
+              email: cols[8] || "",
+              done: false,
+              sort_order: i
+            });
+          }
+        }
+        if (imported.length) {
+          rows = imported;
+          saveLocal();
+          if (supaClient) {
+            await supaClient.from("maintenance_items").delete().neq("code", "");
+            await supaClient.from("maintenance_items").insert(imported);
+          }
+          await pushHistory(`Nhập ${imported.length} dòng từ CSV`);
+          renderAll();
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+      e.target.value = "";
+    }
+
+    function renderAll() {
+      renderOverview();
+      renderExcelTable();
+      renderStaff();
+      renderHistory();
+    }
+
+    applyTranslations();
+    renderAll();
+    initSupabase();
+  </script>
+</body>
+</html>
