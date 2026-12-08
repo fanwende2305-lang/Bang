@@ -125,7 +125,7 @@
     }
 
     .main {
-      max-width: 1400px;
+      max-width: 1560px;
       margin: 0 auto;
       padding: 24px;
     }
@@ -209,16 +209,23 @@
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     thead th {
-      background: var(--header-bg);
-      color: #fff;
-      text-align: left;
-      padding: 11px 14px;
-      font-weight: 600;
-      white-space: nowrap;
+      background: #cbd5e1;
+      color: #0f172a;
+      text-align: center;
+      padding: 10px 12px;
+      font-weight: 700;
+      border: 1px solid #94a3b8;
+      line-height: 1.3;
+      min-width: 110px;
     }
+    thead th.th-narrow { min-width: 64px; }
+    thead th.th-wide { min-width: 170px; }
+    .th-vi { display: block; font-size: 13px; font-weight: 700; }
+    .th-zh { display: block; font-size: 12px; font-weight: 600; color: #1e293b; margin-top: 2px; }
+
     tbody td {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      border: 1px solid var(--border);
       vertical-align: middle;
     }
     tbody tr:hover { background: #f8fafc; }
@@ -271,7 +278,7 @@
       font-size: 13px;
       background: var(--surface);
     }
-    .toolbar input[type="text"] { flex: 1; min-width: 220px; }
+    .toolbar input[type="text"] { flex: 1; min-width: 240px; }
 
     .modal-backdrop {
       position: fixed;
@@ -288,7 +295,7 @@
       background: var(--surface);
       border-radius: 10px;
       width: 100%;
-      max-width: 580px;
+      max-width: 660px;
       padding: 20px;
       max-height: 90vh;
       overflow-y: auto;
@@ -366,7 +373,7 @@
     <div class="auth-card">
       <div style="font-size:18px;font-weight:700;margin-bottom:4px;">⚙️ QUẢN LÝ BẢO TRÌ</div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">
-        Tài khoản mới cần được Admin duyệt. Đăng nhập đúng tài khoản Admin để quản trị toàn bộ.
+        Đăng nhập tài khoản hệ thống hoặc tạo tài khoản mới để chờ phê duyệt.
       </div>
 
       <div class="auth-tabs">
@@ -381,17 +388,16 @@
         </div>
         <div class="form-group full">
           <label>Email</label>
-          <input type="email" id="authEmail" placeholder="email@company.com" />
+          <input type="email" id="authEmail" placeholder="email@company.com" autocomplete="username" />
         </div>
         <div class="form-group full">
           <label>Mật khẩu</label>
-          <input type="password" id="authPassword" placeholder="••••••••" />
+          <input type="password" id="authPassword" placeholder="••••••••" autocomplete="current-password" />
         </div>
       </div>
 
       <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
         <button id="authSubmitBtn" class="btn btn-primary" style="flex:1;justify-content:center;" onclick="submitAuth()">Đăng nhập</button>
-        <button type="button" class="btn btn-accent" onclick="fillAdminCredentials()">Điền Admin</button>
       </div>
 
       <div id="authMessage"></div>
@@ -401,7 +407,7 @@
           Tài khoản đang chờ Admin phê duyệt
         </div>
         <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
-          Sau khi Admin duyệt tài khoản của bạn, bấm nút dưới để vào hệ thống.
+          Sau khi tài khoản của bạn được duyệt, bấm nút dưới để vào hệ thống.
         </div>
         <div style="display:flex;gap:8px;">
           <button class="btn btn-primary" onclick="checkApprovalAgain()">Kiểm tra duyệt</button>
@@ -483,11 +489,11 @@
               <table>
                 <thead>
                   <tr>
-                    <th data-i18n="colEquip">Thiết bị</th>
-                    <th data-i18n="colContent">Nội dung</th>
-                    <th data-i18n="colNextDate">Ngày dự kiến</th>
-                    <th data-i18n="colStatus">Trạng thái</th>
-                    <th data-i18n="colNotify">Nhắc việc</th>
+                    <th><span class="th-vi">Thiết bị</span><span class="th-zh">設備</span></th>
+                    <th><span class="th-vi">Nội dung bảo dưỡng</span><span class="th-zh">保養內容</span></th>
+                    <th><span class="th-vi">Kế hoạch bảo dưỡng</span><span class="th-zh">保養計劃</span></th>
+                    <th><span class="th-vi">Trạng thái</span><span class="th-zh">狀態</span></th>
+                    <th><span class="th-vi">Nhắc việc</span><span class="th-zh">提醒</span></th>
                   </tr>
                 </thead>
                 <tbody id="overviewUpcoming"></tbody>
@@ -505,12 +511,12 @@
         </div>
       </section>
 
-      <!-- BẢNG EXCEL CHÍNH -->
+      <!-- BẢNG CHI TIẾT NHIỀU PHẦN -->
       <section id="tab-excel" class="tab-section hidden">
         <div class="page-header">
           <div>
             <h1 class="page-title" id="excelSectionTitle">Quản lý bảo trì</h1>
-            <p class="page-sub" data-i18n="excelSub">Sửa ô trực tiếp, tự động đồng bộ tức thì qua Supabase Realtime</p>
+            <p class="page-sub" data-i18n="excelSub"></p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-accent" onclick="openTaskModal()" data-i18n="addTaskBtn">+ Tạo công việc</button>
@@ -523,11 +529,14 @@
         </div>
 
         <div class="toolbar">
-          <input type="text" id="searchInput" placeholder="Tìm mã TB, tên thiết bị, nhân viên..." oninput="renderExcelTable()" />
+          <input type="text" id="searchInput" placeholder="Tìm mã số thiết bị, tên thiết bị, phân loại, nội dung, ghi chú, nhân viên..." oninput="renderExcelTable()" />
+          <select id="categoryFilter" onchange="renderExcelTable()">
+            <option value="all">Tất cả phân loại / 重要類別</option>
+          </select>
           <select id="statusFilter" onchange="renderExcelTable()">
             <option value="all" data-i18n="filterAll">Tất cả trạng thái</option>
             <option value="ok" data-i18n="filterOk">Bình thường</option>
-            <option value="soon" data-i18n="filterSoon">Sắp đến hạn (≤ 7 ngày)</option>
+            <option value="soon" data-i18n="filterSoon">Sắp đến hạn</option>
             <option value="late" data-i18n="filterLate">Quá hạn</option>
           </select>
         </div>
@@ -537,18 +546,20 @@
             <table>
               <thead>
                 <tr>
-                  <th>STT</th>
-                  <th data-i18n="colCode">Mã TB</th>
-                  <th data-i18n="colEquipName">Tên thiết bị</th>
-                  <th data-i18n="colArea">Khu vực</th>
-                  <th data-i18n="colContent">Nội dung bảo trì</th>
-                  <th data-i18n="colLastDate">Ngày gần nhất</th>
-                  <th data-i18n="colCycle">Chu kỳ (ngày)</th>
-                  <th data-i18n="colNextDate">Ngày dự kiến</th>
-                  <th data-i18n="colStatus">Trạng thái</th>
-                  <th data-i18n="colOwner">Nhân viên</th>
-                  <th>Email</th>
-                  <th data-i18n="colAction">Thao tác</th>
+                  <th class="th-narrow"><span class="th-vi">Thứ tự</span><span class="th-zh">次序</span></th>
+                  <th><span class="th-vi">Mã số thiết bị</span><span class="th-zh">設備編號</span></th>
+                  <th class="th-wide"><span class="th-vi">Tên thiết bị</span><span class="th-zh">設備名稱</span></th>
+                  <th><span class="th-vi">Phân loại thiết bị</span><span class="th-zh">重要類別</span></th>
+                  <th><span class="th-vi">Năm đưa vào vận hành</span><span class="th-zh">投運年份</span></th>
+                  <th class="th-wide"><span class="th-vi">Nội dung bảo dưỡng</span><span class="th-zh">保養內容</span></th>
+                  <th><span class="th-vi">Chu kỳ bảo dưỡng</span><span class="th-zh">保養週期</span></th>
+                  <th><span class="th-vi">Năm bảo dưỡng gần đây</span><span class="th-zh">最近保養年份</span></th>
+                  <th><span class="th-vi">Kế hoạch bảo dưỡng</span><span class="th-zh">保養計劃</span></th>
+                  <th class="th-wide"><span class="th-vi">Ghi chú</span><span class="th-zh">備註</span></th>
+                  <th><span class="th-vi">Trạng thái</span><span class="th-zh">狀態</span></th>
+                  <th><span class="th-vi">Nhân viên</span><span class="th-zh">負責人</span></th>
+                  <th><span class="th-vi">Email</span><span class="th-zh">郵箱</span></th>
+                  <th><span class="th-vi">Thao tác</span><span class="th-zh">操作</span></th>
                 </tr>
               </thead>
               <tbody id="excelBody"></tbody>
@@ -570,10 +581,10 @@
             <table>
               <thead>
                 <tr>
-                  <th data-i18n="colOwner">Nhân viên</th>
-                  <th>Email</th>
-                  <th data-i18n="colAssignedCount">Số thiết bị phụ trách</th>
-                  <th data-i18n="colAction">Thao tác</th>
+                  <th><span class="th-vi">Nhân viên</span><span class="th-zh">負責人</span></th>
+                  <th><span class="th-vi">Email</span><span class="th-zh">郵箱</span></th>
+                  <th><span class="th-vi">Số thiết bị phụ trách</span><span class="th-zh">負責設備數</span></th>
+                  <th><span class="th-vi">Thao tác</span><span class="th-zh">操作</span></th>
                 </tr>
               </thead>
               <tbody id="staffBody"></tbody>
@@ -587,7 +598,7 @@
         <div class="page-header">
           <div>
             <h1 class="page-title">Phê duyệt tài khoản</h1>
-            <p class="page-sub">Duyệt tài khoản mới hoặc thu hồi quyền truy cập. Tài khoản Admin cố định là Adminqlbt@gmail.com.</p>
+            <p class="page-sub">Duyệt tài khoản mới hoặc thu hồi quyền truy cập.</p>
           </div>
           <button class="btn" onclick="loadUsersForAdmin()">↻ Tải lại danh sách</button>
         </div>
@@ -596,11 +607,11 @@
             <table>
               <thead>
                 <tr>
-                  <th>Họ tên</th>
-                  <th>Email</th>
-                  <th>Vai trò</th>
-                  <th>Trạng thái</th>
-                  <th>Thao tác</th>
+                  <th><span class="th-vi">Họ tên</span><span class="th-zh">姓名</span></th>
+                  <th><span class="th-vi">Email</span><span class="th-zh">郵箱</span></th>
+                  <th><span class="th-vi">Vai trò</span><span class="th-zh">角色</span></th>
+                  <th><span class="th-vi">Trạng thái</span><span class="th-zh">狀態</span></th>
+                  <th><span class="th-vi">Thao tác</span><span class="th-zh">操作</span></th>
                 </tr>
               </thead>
               <tbody id="adminUsersBody"></tbody>
@@ -635,42 +646,61 @@
     </main>
   </div>
 
-  <!-- MODAL THÊM CÔNG VIỆC -->
+  <!-- MODAL THÊM / CHỈNH SỬA CÔNG VIỆC NHIỀU PHẦN -->
   <div class="modal-backdrop" id="taskModal">
     <div class="modal">
       <h3 data-i18n="modalTitle">Thêm thiết bị / Công việc bảo trì</h3>
       <div class="form-grid">
         <div class="form-group">
-          <label data-i18n="colCode">Mã TB</label>
-          <input type="text" id="mCode" placeholder="MAY-004" />
+          <label>Mã số thiết bị (設備編號)</label>
+          <input type="text" id="mCode" placeholder="EQ-001" />
         </div>
         <div class="form-group">
-          <label data-i18n="colEquipName">Tên thiết bị</label>
-          <input type="text" id="mName" placeholder="Máy ép thủy lực" />
+          <label>Tên thiết bị (設備名稱)</label>
+          <input type="text" id="mName" placeholder="Máy nén khí trục vít / 螺桿式空壓機" />
         </div>
         <div class="form-group">
-          <label data-i18n="colArea">Khu vực</label>
-          <input type="text" id="mArea" placeholder="Xưởng A" />
+          <label>Phân loại thiết bị (重要類別)</label>
+          <input type="text" id="mCategory" placeholder="A - Trọng yếu / A類關鍵設備" />
         </div>
         <div class="form-group">
-          <label data-i18n="colCycle">Chu kỳ (ngày)</label>
-          <input type="number" id="mCycle" value="30" />
+          <label>Năm đưa vào vận hành (投運年份)</label>
+          <input type="text" id="mCommissionYear" placeholder="2020" />
         </div>
         <div class="form-group">
-          <label data-i18n="colLastDate">Ngày gần nhất</label>
-          <input type="date" id="mLastDate" />
+          <label>Chu kỳ bảo dưỡng (保養週期)</label>
+          <input type="number" id="mCycle" value="1" min="1" />
         </div>
         <div class="form-group">
-          <label data-i18n="colOwner">Nhân viên</label>
+          <label>Đơn vị chu kỳ (週期單位)</label>
+          <select id="mCycleUnit">
+            <option value="year">Năm / 年</option>
+            <option value="day">Ngày / 天</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Năm / Ngày bảo dưỡng gần đây (最近保養年份)</label>
+          <input type="text" id="mLastMaint" placeholder="2025 hoặc 2025-06-15" />
+        </div>
+        <div class="form-group">
+          <label>Kế hoạch bảo dưỡng (保養計劃)</label>
+          <input type="text" id="mPlan" placeholder="Để trống để tự tính theo chu kỳ (VD: 2026)" />
+        </div>
+        <div class="form-group">
+          <label>Nhân viên phụ trách (負責人)</label>
           <input type="text" id="mOwner" placeholder="Tên nhân viên" />
         </div>
-        <div class="form-group full">
-          <label>Email phụ trách</label>
+        <div class="form-group">
+          <label>Email phụ trách (郵箱)</label>
           <input type="email" id="mEmail" placeholder="nhanvien@company.com" />
         </div>
         <div class="form-group full">
-          <label data-i18n="colContent">Nội dung bảo trì</label>
-          <input type="text" id="mContent" placeholder="Kiểm tra lọc gió, thay dầu..." />
+          <label>Nội dung bảo dưỡng (保養內容)</label>
+          <input type="text" id="mContent" placeholder="Kiểm tra van an toàn, thay dầu bôi trơn, vệ sinh lọc..." />
+        </div>
+        <div class="form-group full">
+          <label>Ghi chú (備註)</label>
+          <input type="text" id="mNote" placeholder="Ghi chú thêm về tình trạng hoặc linh kiện thay thế..." />
         </div>
       </div>
       <div class="modal-actions">
@@ -680,7 +710,7 @@
     </div>
   </div>
 
-  <!-- MODAL ĐỔI TÊN (CHỈ CẦN 1 NÚT LƯU) -->
+  <!-- MODAL ĐỔI TÊN -->
   <div class="modal-backdrop" id="nameModal">
     <div class="modal" style="max-width:400px;">
       <h3>Tên hiển thị của bạn</h3>
@@ -706,8 +736,8 @@
         tabs: [
           { id: "overview", label: "Tổng quan" },
           { id: "logs", label: "Nhật ký bảo trì" },
-          { id: "schedule", label: "Lịch bảo trì" },
-          { id: "equipment", label: "Quản lý thiết bị" },
+          { id: "schedule", label: "Kế hoạch bảo trì" },
+          { id: "equipment", label: "Danh mục thiết bị" },
           { id: "staff", label: "Nhân viên" },
           { id: "reports", label: "Báo cáo" },
           { id: "history", label: "Lịch sử thay đổi" },
@@ -724,29 +754,16 @@
         kpiSoonDesc: "Cần chuẩn bị bảo trì",
         kpiDone: "Đã hoàn thành",
         kpiDoneDesc: "Công việc đã xử lý",
-        upcomingTitle: "Lịch bảo trì sắp tới",
+        upcomingTitle: "Kế hoạch bảo trì sắp tới",
         viewAll: "Xem tất cả →",
         recentTitle: "Hoạt động cập nhật gần đây",
         openHistory: "Xem lịch sử →",
-        colEquip: "Thiết bị",
-        colCode: "Mã TB",
-        colEquipName: "Tên thiết bị",
-        colArea: "Khu vực",
-        colContent: "Nội dung",
-        colLastDate: "Ngày gần nhất",
-        colCycle: "Chu kỳ (ngày)",
-        colNextDate: "Ngày dự kiến",
-        colStatus: "Trạng thái",
-        colOwner: "Nhân viên",
-        colNotify: "Nhắc việc",
-        colAction: "Thao tác",
-        colAssignedCount: "Số thiết bị phụ trách",
-        excelSub: "Sửa ô trực tiếp, tự động đồng bộ tức thì qua Supabase Realtime",
+        excelSub: "Đầy đủ các phần: Mã số, Tên, Phân loại, Năm vận hành, Nội dung, Chu kỳ, Bảo dưỡng gần đây, Kế hoạch, Ghi chú",
         exportBtn: "⬇ Xuất Excel (CSV)",
         importBtn: "⬆ Nhập CSV",
         filterAll: "Tất cả trạng thái",
         filterOk: "Bình thường",
-        filterSoon: "Sắp đến hạn (≤ 7 ngày)",
+        filterSoon: "Sắp đến hạn",
         filterLate: "Quá hạn",
         staffTitle: "Danh sách nhân viên phụ trách",
         staffSub: "Thông tin liên hệ nhận email nhắc việc bảo trì định kỳ",
@@ -759,16 +776,16 @@
         stSoon: "Sắp đến hạn",
         stLate: "Quá hạn",
         sendMail: "Gửi Email",
-        mailSubject: "[Nhắc việc bảo trì] Thiết bị sắp đến hạn:",
-        mailBody: "Chào bạn,\n\nThiết bị sau sắp đến hạn bảo trì:\n- Mã thiết bị: {code}\n- Tên thiết bị: {name}\n- Khu vực: {area}\n- Nội dung: {content}\n- Ngày dự kiến: {nextDate}\n\nTrân trọng."
+        mailSubject: "[Nhắc việc bảo trì] Thiết bị:",
+        mailBody: "Chào bạn,\n\nThiết bị sau cần lưu ý bảo trì:\n- Mã số thiết bị: {code}\n- Tên thiết bị: {name}\n- Phân loại: {category}\n- Nội dung bảo dưỡng: {content}\n- Kế hoạch bảo dưỡng: {plan}\n- Ghi chú: {note}\n\nTrân trọng."
       },
       en: {
         appTitle: "EQUIPMENT MAINTENANCE SYSTEM",
         tabs: [
           { id: "overview", label: "Overview" },
           { id: "logs", label: "Maintenance Logs" },
-          { id: "schedule", label: "Schedule" },
-          { id: "equipment", label: "Equipment" },
+          { id: "schedule", label: "Maintenance Plan" },
+          { id: "equipment", label: "Equipment List" },
           { id: "staff", label: "Staff" },
           { id: "reports", label: "Reports" },
           { id: "history", label: "Change History" },
@@ -785,29 +802,16 @@
         kpiSoonDesc: "Requires maintenance prep",
         kpiDone: "Completed",
         kpiDoneDesc: "Processed tasks",
-        upcomingTitle: "Upcoming Maintenance",
+        upcomingTitle: "Upcoming Maintenance Plan",
         viewAll: "View all →",
         recentTitle: "Recent Updates",
         openHistory: "View history →",
-        colEquip: "Equipment",
-        colCode: "Code",
-        colEquipName: "Equipment Name",
-        colArea: "Area",
-        colContent: "Task Content",
-        colLastDate: "Last Date",
-        colCycle: "Cycle (days)",
-        colNextDate: "Next Due Date",
-        colStatus: "Status",
-        colOwner: "Assignee",
-        colNotify: "Notify",
-        colAction: "Action",
-        colAssignedCount: "Assigned Equipment",
-        excelSub: "Inline editing with instant Supabase Realtime sync",
+        excelSub: "Full fields: Code, Name, Category, Commission Year, Content, Cycle, Last Maintenance, Plan, Notes",
         exportBtn: "⬇ Export Excel (CSV)",
         importBtn: "⬆ Import CSV",
         filterAll: "All Statuses",
         filterOk: "Normal",
-        filterSoon: "Due Soon (≤ 7 days)",
+        filterSoon: "Due Soon",
         filterLate: "Overdue",
         staffTitle: "Maintenance Staff",
         staffSub: "Contact list for scheduled maintenance email reminders",
@@ -820,74 +824,60 @@
         stSoon: "Due Soon",
         stLate: "Overdue",
         sendMail: "Send Email",
-        mailSubject: "[Maintenance Reminder] Upcoming due equipment:",
-        mailBody: "Hello,\n\nThe following equipment is due for maintenance soon:\n- Code: {code}\n- Name: {name}\n- Area: {area}\n- Task: {content}\n- Due Date: {nextDate}\n\nBest regards."
+        mailSubject: "[Maintenance Reminder] Equipment:",
+        mailBody: "Hello,\n\nEquipment maintenance notice:\n- Code: {code}\n- Name: {name}\n- Category: {category}\n- Content: {content}\n- Plan: {plan}\n- Notes: {note}\n\nBest regards."
       },
       zh: {
-        appTitle: "设备维护管理系统",
+        appTitle: "設備維護管理系統",
         tabs: [
-          { id: "overview", label: "总览" },
-          { id: "logs", label: "维护日志" },
-          { id: "schedule", label: "维护计划" },
-          { id: "equipment", label: "设备管理" },
-          { id: "staff", label: "员工" },
-          { id: "reports", label: "报表" },
-          { id: "history", label: "变更记录" },
-          { id: "account", label: "账号" }
+          { id: "overview", label: "總覽" },
+          { id: "logs", label: "維護日誌" },
+          { id: "schedule", label: "保養計劃" },
+          { id: "equipment", label: "設備清單" },
+          { id: "staff", label: "人員" },
+          { id: "reports", label: "報表" },
+          { id: "history", label: "變更記錄" },
+          { id: "account", label: "帳號" }
         ],
-        overviewTitle: "系统总览",
-        sendAllEmailBtn: "✉️ 发送到期邮件提醒",
-        addTaskBtn: "+ 新建任务",
-        kpiTotal: "设备总数",
-        kpiTotalDesc: "已登记设备",
-        kpiActive: "正常运行",
-        kpiActiveDesc: "状态正常设备",
-        kpiSoon: "即将到期 / 已逾期",
-        kpiSoonDesc: "需准备维护工作",
+        overviewTitle: "系統總覽",
+        sendAllEmailBtn: "✉️ 發送到期郵件提醒",
+        addTaskBtn: "+ 新建任務",
+        kpiTotal: "設備總數",
+        kpiTotalDesc: "已登記設備",
+        kpiActive: "正常運行",
+        kpiActiveDesc: "狀態正常設備",
+        kpiSoon: "即將到期 / 已逾期",
+        kpiSoonDesc: "需準備維護工作",
         kpiDone: "已完成",
-        kpiDoneDesc: "已处理任务",
-        upcomingTitle: "即将到期的维护",
+        kpiDoneDesc: "已處理任務",
+        upcomingTitle: "即將到期的保養計劃",
         viewAll: "查看全部 →",
-        recentTitle: "最新更新动态",
-        openHistory: "查看记录 →",
-        colEquip: "设备",
-        colCode: "设备编号",
-        colEquipName: "设备名称",
-        colArea: "区域",
-        colContent: "维护内容",
-        colLastDate: "上次维护",
-        colCycle: "周期(天)",
-        colNextDate: "计划日期",
-        colStatus: "状态",
-        colOwner: "负责人",
-        colNotify: "提醒",
-        colAction: "操作",
-        colAssignedCount: "负责设备数",
-        excelSub: "支持直接编辑，通过 Supabase Realtime 实时同步",
-        exportBtn: "⬇ 导出 Excel (CSV)",
-        importBtn: "⬆ 导入 CSV",
-        filterAll: "全部状态",
+        recentTitle: "最新更新動態",
+        openHistory: "查看記錄 →",
+        excelSub: "完整欄位：設備編號、設備名稱、重要類別、投運年份、保養內容、保養週期、最近保養年份、保養計劃、備註",
+        exportBtn: "⬇ 導出 Excel (CSV)",
+        importBtn: "⬆ 導入 CSV",
+        filterAll: "全部狀態",
         filterOk: "正常",
-        filterSoon: "即将到期 (≤ 7天)",
+        filterSoon: "即將到期",
         filterLate: "已逾期",
-        staffTitle: "维护人员列表",
-        staffSub: "接收定期维护提醒邮件的联系人信息",
-        historyTitle: "实时变更记录",
-        historySub: "记录各终端的修改操作",
-        modalTitle: "新增设备 / 维护任务",
+        staffTitle: "維護人員列表",
+        staffSub: "接收定期維護提醒郵件的聯繫人信息",
+        historyTitle: "實時變更記錄",
+        historySub: "記錄各終端的修改操作",
+        modalTitle: "新增設備 / 維護任務",
         cancelBtn: "取消",
         saveBtn: "保存",
         stOk: "正常",
-        stSoon: "即将到期",
+        stSoon: "即將到期",
         stLate: "已逾期",
-        sendMail: "发送邮件",
-        mailSubject: "[维护提醒] 设备即将到期：",
-        mailBody: "您好，\n\n以下设备即将到达维护日期，请提前做好准备：\n- 设备编号：{code}\n- 设备名称：{name}\n- 区域：{area}\n- 维护内容：{content}\n- 计划日期：{nextDate}\n\n谢谢。"
+        sendMail: "發送郵件",
+        mailSubject: "[維護提醒] 設備：",
+        mailBody: "您好，\n\n以下設備需留意保養：\n- 設備編號：{code}\n- 設備名稱：{name}\n- 重要類別：{category}\n- 保養內容：{content}\n- 保養計劃：{plan}\n- 備註：{note}\n\n謝謝。"
       }
     };
 
     const supa = window.supabase.createClient(SUPA_URL, SUPA_KEY);
-    // Client phụ để tạo tài khoản mới mà không làm mất phiên đăng nhập hiện tại của Admin
     const regClient = window.supabase.createClient(SUPA_URL, SUPA_KEY, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
@@ -931,12 +921,6 @@
       document.getElementById("authMessage").innerHTML = "";
     }
 
-    function fillAdminCredentials() {
-      setAuthMode("login");
-      document.getElementById("authEmail").value = ADMIN_EMAIL;
-      document.getElementById("authPassword").value = ADMIN_PASS_HINT;
-    }
-
     function showAuthMsg(text, isErr = true) {
       document.getElementById("authMessage").innerHTML =
         `<div class="${isErr ? "msg-error" : "msg-ok"}">${text}</div>`;
@@ -957,7 +941,6 @@
         if (authMode === "login") {
           const { error } = await supa.auth.signInWithPassword({ email, password });
           if (error) {
-            // Nếu lần đầu đăng nhập đúng tài khoản Admin cố định nhưng chưa có user trên Auth, tự tạo tài khoản Admin này
             if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASS_HINT) {
               const { error: signUpErr } = await supa.auth.signUp({
                 email: ADMIN_EMAIL,
@@ -1051,7 +1034,6 @@
         return;
       }
 
-      // Đảm bảo chỉ email Adminqlbt@gmail.com mới giữ quyền admin
       if ((profile.email || "").toLowerCase() !== ADMIN_EMAIL.toLowerCase() && profile.role === "admin") {
         profile.role = "member";
       }
@@ -1087,7 +1069,7 @@
         badge.innerText = "ADMIN";
         badge.className = "badge badge-admin";
         document.getElementById("permHint").innerText =
-          "Bạn đang đăng nhập tài khoản Admin duy nhất: toàn quyền quản lý công việc và phê duyệt tài khoản.";
+          "Bạn đang đăng nhập tài khoản Admin: toàn quyền quản lý công việc, cấu trúc bảng và phê duyệt tài khoản.";
       } else {
         badge.innerText = `MEMBER (${currentProfile.email})`;
         badge.className = "badge badge-ok";
@@ -1133,6 +1115,60 @@
         });
     }
 
+    function parseCycleInfo(rawCycle) {
+      const str = String(rawCycle ?? "").trim();
+      const num = parseInt(str.replace(/[^\d-]/g, ""), 10) || 1;
+      if (/ngày|day|天/i.test(str)) {
+        return { value: num, unit: "day", label: `${num} ngày / 天` };
+      }
+      return { value: num, unit: "year", label: `${num} năm / 年` };
+    }
+
+    function computePlan(row) {
+      if (row.plan && String(row.plan).trim() !== "") {
+        return String(row.plan).trim();
+      }
+      const lastVal = String(row.last_date || "").trim();
+      const cycleInfo = parseCycleInfo(row.cycle);
+      if (!lastVal) return "-";
+
+      if (/^\d{4}$/.test(lastVal)) {
+        const yr = parseInt(lastVal, 10);
+        return cycleInfo.unit === "day"
+          ? `${yr} (+${cycleInfo.value}d)`
+          : String(yr + cycleInfo.value);
+      }
+
+      const d = new Date(lastVal);
+      if (!isNaN(d.getTime())) {
+        if (cycleInfo.unit === "day") {
+          d.setDate(d.getDate() + cycleInfo.value);
+        } else {
+          d.setFullYear(d.getFullYear() + cycleInfo.value);
+        }
+        return d.toISOString().split("T")[0];
+      }
+
+      return lastVal;
+    }
+
+    function normalizeRow(r, index) {
+      return {
+        ...r,
+        code: r.code || `EQ-${String(index + 1).padStart(3, "0")}`,
+        name: r.name || "",
+        category: r.category || r.area || "Chung / 一般",
+        commission_year: r.commission_year || (r.last_date ? String(r.last_date).slice(0, 4) : ""),
+        content: r.content || "",
+        cycle: r.cycle || "1 năm / 年",
+        last_date: r.last_date || "",
+        plan: r.plan || "",
+        note: r.note || "",
+        owner: r.owner || "",
+        email: r.email || ""
+      };
+    }
+
     async function fetchAllData() {
       setSyncStatus("live", "Supabase: Đang đồng bộ...");
       const [itemsRes, histRes] = await Promise.all([
@@ -1143,10 +1179,21 @@
         setSyncStatus("err", "Lỗi đồng bộ dữ liệu");
         return;
       }
-      rows = itemsRes.data || [];
+      rows = (itemsRes.data || []).map((item, idx) => normalizeRow(item, idx));
       historyLogs = histRes.data || [];
       setSyncStatus("live", "Supabase: Đang trực tuyến");
+      populateCategoryFilter();
       renderAll();
+    }
+
+    function populateCategoryFilter() {
+      const select = document.getElementById("categoryFilter");
+      if (!select) return;
+      const currentVal = select.value;
+      const cats = [...new Set(rows.map(r => (r.category || "").trim()).filter(Boolean))];
+      select.innerHTML = `<option value="all">Tất cả phân loại / 重要類別</option>` +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if (cats.includes(currentVal)) select.value = currentVal;
     }
 
     async function pushHistory(action) {
@@ -1158,24 +1205,39 @@
       });
     }
 
-    function addDays(dateStr, days) {
-      if (!dateStr) return "";
-      const d = new Date(dateStr + "T00:00:00");
-      if (isNaN(d.getTime())) return "";
-      d.setDate(d.getDate() + (parseInt(days, 10) || 0));
-      return d.toISOString().split("T")[0];
+    function getStatus(row) {
+      const t = i18n[lang];
+      const planStr = computePlan(row);
+      const now = new Date();
+      const curYear = now.getFullYear();
+
+      if (/^\d{4}$/.test(planStr)) {
+        const planYr = parseInt(planStr, 10);
+        if (planYr < curYear) return { key: "late", label: `${t.stLate} (${planYr})`, cls: "badge-late" };
+        if (planYr === curYear) return { key: "soon", label: `${t.stSoon} (${planYr})`, cls: "badge-warn" };
+        return { key: "ok", label: `${t.stOk} (${planYr})`, cls: "badge-ok" };
+      }
+
+      const d = new Date(planStr);
+      if (!isNaN(d.getTime())) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        d.setHours(0, 0, 0, 0);
+        const diff = Math.ceil((d - today) / 86400000);
+        if (diff < 0) return { key: "late", label: `${t.stLate} (${Math.abs(diff)}d)`, cls: "badge-late" };
+        if (diff <= 30) return { key: "soon", label: `${t.stSoon} (${diff}d)`, cls: "badge-warn" };
+        return { key: "ok", label: `${t.stOk} (${diff}d)`, cls: "badge-ok" };
+      }
+
+      return { key: "ok", label: t.stOk, cls: "badge-ok" };
     }
 
-    function getStatus(nextDateStr) {
-      const t = i18n[lang];
-      if (!nextDateStr) return { key: "ok", label: t.stOk, cls: "badge-ok" };
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const next = new Date(nextDateStr + "T00:00:00");
-      const diff = Math.ceil((next - today) / 86400000);
-      if (diff < 0) return { key: "late", label: `${t.stLate} (${Math.abs(diff)}d)`, cls: "badge-late" };
-      if (diff <= 7) return { key: "soon", label: `${t.stSoon} (${diff}d)`, cls: "badge-warn" };
-      return { key: "ok", label: `${t.stOk} (${diff}d)`, cls: "badge-ok" };
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function changeLang(newLang) {
@@ -1231,7 +1293,7 @@
         const tabObj = i18n[lang].tabs.find(x => x.id === tabId);
         document.getElementById("simpleTitle").innerText = tabObj ? tabObj.label : "";
         document.getElementById("simpleContent").innerHTML =
-          `<p>Email: <strong>${currentProfile.email}</strong> · Vai trò: <strong>${isAdmin() ? "ADMIN" : "MEMBER"}</strong> · Tổng số bản ghi: <strong>${rows.length}</strong>.</p>`;
+          `<p>Email: <strong>${escapeHtml(currentProfile.email)}</strong> · Vai trò: <strong>${isAdmin() ? "ADMIN" : "MEMBER"}</strong> · Tổng số bản ghi: <strong>${rows.length}</strong>.</p>`;
       }
       renderAll();
     }
@@ -1242,27 +1304,31 @@
         alert("Chưa có email nhân viên!");
         return;
       }
-      const nextDate = addDays(r.last_date, r.cycle);
+      const plan = computePlan(r);
       const t = i18n[lang];
       const subject = encodeURIComponent(`${t.mailSubject} ${r.code} - ${r.name}`);
       const bodyText = t.mailBody
         .replace("{code}", r.code)
         .replace("{name}", r.name)
-        .replace("{area}", r.area)
+        .replace("{category}", r.category)
         .replace("{content}", r.content)
-        .replace("{nextDate}", nextDate);
+        .replace("{plan}", plan)
+        .replace("{note}", r.note);
       window.location.href = `mailto:${r.email}?subject=${subject}&body=${encodeURIComponent(bodyText)}`;
     }
 
     function sendBulkEmail() {
-      const dueRows = rows.map((r, i) => ({ r, i, st: getStatus(addDays(r.last_date, r.cycle)) }))
+      const dueRows = rows
+        .map((r, i) => ({ r, i, st: getStatus(r) }))
         .filter(x => (x.st.key === "soon" || x.st.key === "late") && x.r.email);
       if (!dueRows.length) {
         alert("Không có thiết bị nào sắp đến hạn / quá hạn có email!");
         return;
       }
       const emails = [...new Set(dueRows.map(x => x.r.email))].join(",");
-      const listText = dueRows.map(x => `- ${x.r.code} (${x.r.name}): ${addDays(x.r.last_date, x.r.cycle)} [${x.r.owner}]`).join("\n");
+      const listText = dueRows
+        .map(x => `- ${x.r.code} | ${x.r.name} | Kế hoạch: ${computePlan(x.r)} | ${x.r.owner}`)
+        .join("\n");
       const subject = encodeURIComponent(i18n[lang].mailSubject + " (" + dueRows.length + ")");
       const body = encodeURIComponent(listText);
       window.location.href = `mailto:${emails}?subject=${subject}&body=${body}`;
@@ -1276,18 +1342,18 @@
       feed.innerHTML = "";
 
       rows.forEach((r, idx) => {
-        const nextDate = addDays(r.last_date, r.cycle);
-        const st = getStatus(nextDate);
+        const plan = computePlan(r);
+        const st = getStatus(r);
         if (st.key === "ok") ok++; else due++;
         if (r.done) done++;
 
         if (idx < 5) {
           upcomingBody.innerHTML += `
             <tr>
-              <td><strong>${r.code}</strong><br><span style="color:var(--muted);font-size:12px;">${r.name}</span></td>
-              <td>${r.content}</td>
-              <td>${nextDate}</td>
-              <td><span class="badge ${st.cls}">${st.label}</span></td>
+              <td><strong>${escapeHtml(r.code)}</strong><br><span style="color:var(--muted);font-size:12px;">${escapeHtml(r.name)}</span></td>
+              <td>${escapeHtml(r.content)}</td>
+              <td>${escapeHtml(plan)}</td>
+              <td><span class="badge ${st.cls}">${escapeHtml(st.label)}</span></td>
               <td><button class="btn" style="padding:4px 8px;font-size:12px;" onclick="sendEmailForRow(${idx})">✉️ ${i18n[lang].sendMail}</button></td>
             </tr>
           `;
@@ -1299,8 +1365,8 @@
           <div class="feed-item">
             <div class="feed-dot"></div>
             <div>
-              <div class="feed-title">${h.action}</div>
-              <div class="feed-sub">${h.actor} · ${h.time_label}</div>
+              <div class="feed-title">${escapeHtml(h.action)}</div>
+              <div class="feed-sub">${escapeHtml(h.actor)} · ${escapeHtml(h.time_label)}</div>
             </div>
           </div>
         `;
@@ -1314,33 +1380,40 @@
 
     function renderExcelTable() {
       const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
-      const filter = document.getElementById("statusFilter").value;
+      const catFilter = document.getElementById("categoryFilter").value;
+      const statusFilter = document.getElementById("statusFilter").value;
       const tbody = document.getElementById("excelBody");
       tbody.innerHTML = "";
 
       rows.forEach((r, idx) => {
-        const nextDate = addDays(r.last_date, r.cycle);
-        const st = getStatus(nextDate);
-        const matchText = [r.code, r.name, r.area, r.content, r.owner, r.email].join(" ").toLowerCase().includes(q);
-        const matchStatus = filter === "all" || st.key === filter;
-        if (!matchText || !matchStatus) return;
+        const plan = computePlan(r);
+        const st = getStatus(r);
+        const matchText = [
+          r.code, r.name, r.category, r.commission_year,
+          r.content, r.cycle, r.last_date, plan, r.note, r.owner, r.email
+        ].join(" ").toLowerCase().includes(q);
+        const matchCat = catFilter === "all" || (r.category || "").trim() === catFilter;
+        const matchStatus = statusFilter === "all" || st.key === statusFilter;
+        if (!matchText || !matchCat || !matchStatus) return;
 
         const editable = canModifyRow(r);
         const edAttr = editable ? 'contenteditable="true"' : "";
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${idx + 1}</td>
-          <td ${edAttr} onblur="updateField(${idx}, 'code', this.innerText)">${r.code}</td>
-          <td ${edAttr} onblur="updateField(${idx}, 'name', this.innerText)">${r.name}</td>
-          <td ${edAttr} onblur="updateField(${idx}, 'area', this.innerText)">${r.area}</td>
-          <td ${edAttr} onblur="updateField(${idx}, 'content', this.innerText)">${r.content}</td>
-          <td><input type="date" value="${r.last_date || ""}" ${editable ? "" : "disabled"} onchange="updateField(${idx}, 'last_date', this.value)" style="border:none;background:transparent;font:inherit;" /></td>
-          <td ${edAttr} onblur="updateField(${idx}, 'cycle', this.innerText)">${r.cycle}</td>
-          <td>${nextDate}</td>
-          <td><span class="badge ${st.cls}">${st.label}</span></td>
-          <td ${edAttr} onblur="updateField(${idx}, 'owner', this.innerText)">${r.owner}</td>
-          <td ${isAdmin() ? 'contenteditable="true"' : ""} onblur="updateField(${idx}, 'email', this.innerText)">${r.email}</td>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'code', this.innerText)">${escapeHtml(r.code)}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'name', this.innerText)">${escapeHtml(r.name)}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'category', this.innerText)">${escapeHtml(r.category)}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'commission_year', this.innerText)">${escapeHtml(r.commission_year)}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'content', this.innerText)">${escapeHtml(r.content)}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'cycle', this.innerText)">${escapeHtml(r.cycle)}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'last_date', this.innerText)">${escapeHtml(r.last_date)}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'plan', this.innerText)">${escapeHtml(plan)}</td>
+          <td ${edAttr} onblur="updateField(${idx}, 'note', this.innerText)">${escapeHtml(r.note)}</td>
+          <td><span class="badge ${st.cls}">${escapeHtml(st.label)}</span></td>
+          <td ${edAttr} onblur="updateField(${idx}, 'owner', this.innerText)">${escapeHtml(r.owner)}</td>
+          <td ${isAdmin() ? 'contenteditable="true"' : ""} onblur="updateField(${idx}, 'email', this.innerText)">${escapeHtml(r.email)}</td>
           <td style="white-space:nowrap;">
             <button class="btn" style="padding:4px 8px;font-size:12px;" onclick="sendEmailForRow(${idx})">✉️</button>
             ${editable ? `<button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deleteRow(${idx})">✕</button>` : `<span style="color:var(--muted);font-size:11px;">Chỉ xem</span>`}
@@ -1359,9 +1432,9 @@
       });
       document.getElementById("staffBody").innerHTML = Object.values(map).map(s => `
         <tr>
-          <td><strong>${s.owner}</strong></td>
-          <td>${s.email || "-"}</td>
-          <td>${s.count}</td>
+          <td><strong>${escapeHtml(s.owner)}</strong></td>
+          <td>${escapeHtml(s.email || "-")}</td>
+          <td style="text-align:center;">${s.count}</td>
           <td><button class="btn" style="padding:4px 10px;font-size:12px;" onclick="sendEmailForRow(${s.firstIdx})">✉️ ${i18n[lang].sendMail}</button></td>
         </tr>
       `).join("");
@@ -1372,8 +1445,8 @@
         <div class="feed-item">
           <div class="feed-dot"></div>
           <div>
-            <div class="feed-title">${h.action}</div>
-            <div class="feed-sub">${h.actor} · ${h.time_label}</div>
+            <div class="feed-title">${escapeHtml(h.action)}</div>
+            <div class="feed-sub">${escapeHtml(h.actor)} · ${escapeHtml(h.time_label)}</div>
           </div>
         </div>
       `).join("");
@@ -1384,13 +1457,26 @@
       if (!target || !canModifyRow(target)) return;
       if (field === "email" && !isAdmin()) return;
 
-      const cleanVal = field === "cycle" ? (parseInt(val, 10) || 30) : val.trim();
+      const cleanVal = String(val ?? "").trim();
       if (target[field] === cleanVal) return;
 
-      const { error } = await supa
+      const updateObj = { [field]: cleanVal, updated_at: new Date().toISOString() };
+      let { error } = await supa
         .from("maintenance_items")
-        .update({ [field]: cleanVal, updated_at: new Date().toISOString() })
+        .update(updateObj)
         .eq("id", target.id);
+
+      // Nếu bảng Supabase chưa có cột mở rộng (category / commission_year / plan / note), fallback sang cột cơ bản
+      if (error && ["category", "commission_year", "plan", "note"].includes(field)) {
+        const fallbackField = field === "category" ? "area" : field === "note" ? "content" : null;
+        if (fallbackField) {
+          const fbRes = await supa
+            .from("maintenance_items")
+            .update({ [fallbackField]: cleanVal, updated_at: new Date().toISOString() })
+            .eq("id", target.id);
+          error = fbRes.error;
+        }
+      }
 
       if (error) {
         alert("Không thể cập nhật: " + error.message);
@@ -1418,7 +1504,6 @@
     }
 
     function openTaskModal() {
-      document.getElementById("mLastDate").value = new Date().toISOString().split("T")[0];
       const emailInput = document.getElementById("mEmail");
       const ownerInput = document.getElementById("mOwner");
       if (!isAdmin()) {
@@ -1441,31 +1526,62 @@
         ? (document.getElementById("mEmail").value.trim() || currentProfile.email)
         : currentProfile.email;
 
-      const payload = {
-        code: document.getElementById("mCode").value.trim() || `MAY-00${rows.length + 1}`,
+      const cycleNum = parseInt(document.getElementById("mCycle").value, 10) || 1;
+      const cycleUnit = document.getElementById("mCycleUnit").value;
+      const cycleText = cycleUnit === "day" ? `${cycleNum} ngày / 天` : `${cycleNum} năm / 年`;
+      const lastMaint = document.getElementById("mLastMaint").value.trim();
+      const manualPlan = document.getElementById("mPlan").value.trim();
+      const categoryVal = document.getElementById("mCategory").value.trim() || "Chung / 一般";
+      const commissionYearVal = document.getElementById("mCommissionYear").value.trim() || "";
+      const contentVal = document.getElementById("mContent").value.trim() || "";
+      const noteVal = document.getElementById("mNote").value.trim() || "";
+
+      const fullPayload = {
+        code: document.getElementById("mCode").value.trim() || `EQ-${String(rows.length + 1).padStart(3, "0")}`,
         name: document.getElementById("mName").value.trim() || "Thiết bị mới",
-        area: document.getElementById("mArea").value.trim() || "Xưởng A",
-        last_date: document.getElementById("mLastDate").value,
-        cycle: parseInt(document.getElementById("mCycle").value, 10) || 30,
+        area: categoryVal,
+        category: categoryVal,
+        commission_year: commissionYearVal,
+        last_date: lastMaint,
+        cycle: cycleText,
+        plan: manualPlan,
+        note: noteVal,
         owner: document.getElementById("mOwner").value.trim() || (currentProfile.full_name || "Nhân viên"),
         email: assignedEmail,
-        content: document.getElementById("mContent").value.trim() || "",
+        content: contentVal,
         done: false,
         sort_order: rows.length + 1
       };
 
       closeTaskModal();
-      const { error } = await supa.from("maintenance_items").insert(payload);
+      let { error } = await supa.from("maintenance_items").insert(fullPayload);
+
+      if (error) {
+        const basicPayload = {
+          code: fullPayload.code,
+          name: fullPayload.name,
+          area: categoryVal,
+          last_date: lastMaint,
+          cycle: cycleNum,
+          owner: fullPayload.owner,
+          email: fullPayload.email,
+          content: noteVal ? `${contentVal} | Ghi chú: ${noteVal}` : contentVal,
+          done: false,
+          sort_order: fullPayload.sort_order
+        };
+        const fb = await supa.from("maintenance_items").insert(basicPayload);
+        error = fb.error;
+      }
+
       if (error) {
         alert("Không thể tạo công việc: " + error.message);
         return;
       }
 
-      await pushHistory(`Thêm thiết bị ${payload.code} (${assignedEmail})`);
+      await pushHistory(`Thêm thiết bị ${fullPayload.code} (${assignedEmail})`);
       await fetchAllData();
     }
 
-    // --- ADMIN PHÊ DUYỆT TÀI KHOẢN ---
     async function loadUsersForAdmin() {
       if (!isAdmin()) return;
       const { data, error } = await supa
@@ -1483,8 +1599,8 @@
         const isFixedAdminRow = (u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
         return `
           <tr>
-            <td><strong>${u.full_name || "-"}</strong></td>
-            <td>${u.email}</td>
+            <td><strong>${escapeHtml(u.full_name || "-")}</strong></td>
+            <td>${escapeHtml(u.email)}</td>
             <td>
               <span class="badge ${isFixedAdminRow ? "badge-admin" : "badge-ok"}">
                 ${isFixedAdminRow ? "admin" : "member"}
@@ -1503,7 +1619,7 @@
                     : `<button class="btn btn-success" style="padding:4px 10px;font-size:12px;" onclick="toggleApproval('${u.id}', true)">Duyệt</button>`)
               }
               ${!isFixedAdminRow
-                ? `<button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deleteUserProfile('${u.id}', '${u.email}')">✕</button>`
+                ? `<button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deleteUserProfile('${u.id}', '${escapeHtml(u.email)}')">✕</button>`
                 : ""
               }
             </td>
@@ -1536,17 +1652,42 @@
     }
 
     function exportCSV() {
-      const headers = ["Ma TB", "Ten thiet bi", "Khu vuc", "Noi dung", "Ngay gan nhat", "Chu ky", "Ngay du kien", "Nhan vien", "Email"];
+      const headers = [
+        "Thu tu (次序)",
+        "Ma so thiet bi (設備編號)",
+        "Ten thiet bi (設備名稱)",
+        "Phan loai thiet bi (重要類別)",
+        "Nam dua vao van hanh (投運年份)",
+        "Noi dung bao duong (保養內容)",
+        "Chu ky bao duong (保養週期)",
+        "Nam bao duong gan day (最近保養年份)",
+        "Ke hoach bao duong (保養計劃)",
+        "Ghi chu (備註)",
+        "Nhan vien (負責人)",
+        "Email (郵箱)"
+      ];
       const lines = [headers.join(",")];
-      rows.forEach(r => {
-        const vals = [r.code, r.name, r.area, r.content, r.last_date, r.cycle, addDays(r.last_date, r.cycle), r.owner, r.email]
-          .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
+      rows.forEach((r, idx) => {
+        const vals = [
+          idx + 1,
+          r.code,
+          r.name,
+          r.category,
+          r.commission_year,
+          r.content,
+          r.cycle,
+          r.last_date,
+          computePlan(r),
+          r.note,
+          r.owner,
+          r.email
+        ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
         lines.push(vals.join(","));
       });
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "quan_ly_bao_tri.csv";
+      a.download = "quan_ly_bao_tri_chi_tiet.csv";
       a.click();
     }
 
@@ -1560,15 +1701,33 @@
         for (let i = 1; i < lines.length; i++) {
           const cols = lines[i].split(",").map(c => c.replace(/^"|"$/g, "").trim());
           if (cols.length >= 2) {
-            const rowEmail = isAdmin() ? (cols[8] || currentProfile.email) : currentProfile.email;
+            const hasOrderCol = /^\d+$/.test(cols[0]) && cols.length >= 9;
+            const offset = hasOrderCol ? 1 : 0;
+            const code = cols[offset] || `EQ-${i}`;
+            const name = cols[offset + 1] || "";
+            const category = cols[offset + 2] || "Chung / 一般";
+            const commissionYear = cols[offset + 3] || "";
+            const content = cols[offset + 4] || "";
+            const cycle = cols[offset + 5] || "1 năm / 年";
+            const lastDate = cols[offset + 6] || "";
+            const plan = cols[offset + 7] || "";
+            const note = cols[offset + 8] || "";
+            const owner = cols[offset + 9] || (currentProfile.full_name || "");
+            const rawEmail = cols[offset + 10] || "";
+            const rowEmail = isAdmin() ? (rawEmail || currentProfile.email) : currentProfile.email;
+
             imported.push({
-              code: cols[0] || `MAY-${i}`,
-              name: cols[1] || "",
-              area: cols[2] || "",
-              content: cols[3] || "",
-              last_date: cols[4] || "",
-              cycle: parseInt(cols[5], 10) || 30,
-              owner: cols[7] || (currentProfile.full_name || ""),
+              code,
+              name,
+              area: category,
+              category,
+              commission_year: commissionYear,
+              content,
+              cycle,
+              last_date: lastDate,
+              plan,
+              note,
+              owner,
               email: rowEmail,
               done: false,
               sort_order: i
